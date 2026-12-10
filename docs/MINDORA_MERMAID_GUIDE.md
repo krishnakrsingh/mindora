@@ -1,29 +1,35 @@
-# Mindora Mermaid Diagram & Visual Architecture Guide
+# Mermaid Diagrams in Mindora
 
-Mindora natively renders Mermaid diagrams both in markdown documents and inside the visual infinite canvas.
+Mindora uses the real **Mermaid** library, not a custom subset renderer.
 
----
+## Where diagrams render
 
-## 1. Supported Diagram Types
+- Fenced code blocks in a document's **Read** mode (` ```mermaid ... ``` `).
+- Mermaid code blocks in the rich editor show a live rendered diagram with an expandable source editor.
+- Canvas diagram nodes.
 
-### Flowcharts (`flowchart TD` / `graph LR`)
+## Supported syntax
+
+Anything supported by the installed Mermaid version, including flowcharts, sequence diagrams, class diagrams, state diagrams, ER diagrams, Gantt charts, pie charts, mind maps, timelines, and more. Diagram types are code-split and loaded on demand.
+
+## Example
+
+````markdown
 ```mermaid
 graph TD
   User[Knowledge Worker] --> Editor[Block Editor]
-  Editor --> Storage[Reactive Local Store]
-  Storage --> AI[Semantic Retrieval Engine]
+  Editor --> Storage[(SQLite)]
+  Storage --> AI[Retrieval]
 ```
+````
 
-### Sequence Diagrams (`sequenceDiagram`)
-```mermaid
-sequenceDiagram
-  Agent->>MCP Bridge: tools/call mindora_search_notes
-  MCP Bridge->>Storage: Hybrid BM25 + Cosine Match
-  Storage-->>MCP Bridge: Top K Grounded Chunks
-  MCP Bridge-->>Agent: JSON Grounded Result
-```
+## Security
 
-### Visual Whiteboard Canvas Integration
-- Cards can be connected using directional bezier curve arrows.
-- Anchor ports automatically calculate optimal curve tangents.
-- Arrowhead markers maintain vector crispness across all zoom levels (40% to 200%).
+Mermaid is initialized with `securityLevel: 'strict'`. Rendered SVG is sanitized with DOMPurify; scripts, event-handler attributes, iframes, objects, embeds, and `foreignObject` are forbidden. Diagram labels are still treated as untrusted content.
+
+## Troubleshooting
+
+- Invalid Mermaid syntax shows an error in place of the diagram rather than crashing the page.
+- Mermaid's parser is strict about indentation and quotes around labels with special characters.
+- Very large diagrams may overflow horizontally; the container scrolls.
+- In the editor, click **Edit diagram source** under the rendered diagram to change the code.

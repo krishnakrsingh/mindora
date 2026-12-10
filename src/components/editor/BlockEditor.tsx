@@ -1,715 +1,151 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Bold, 
-  Italic, 
-  List, 
-  CheckSquare, 
-  Code, 
-  Heading1, 
-  Heading2, 
-  Heading3, 
-  Quote, 
-  Table as TableIcon, 
-  Sparkles, 
-  Eye, 
-  Edit3, 
-  Columns, 
-  Copy, 
-  Download,
-  ExternalLink,
-  ArrowRight,
-  Plus,
-  X,
-  Star,
-  Check,
-  FileCode,
-  Info,
-  AlertTriangle
-} from 'lucide-react';
-import { Page } from '../../types';
-import { storage } from '../../services/storage';
-import { graphService } from '../../services/graph';
-import { aiService } from '../../services/ai';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import { EditorContent, useEditor, NodeViewWrapper, NodeViewContent, ReactNodeViewRenderer, type Editor, type ReactNodeViewProps } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Link from '@tiptap/extension-link';
+import Image from '@tiptap/extension-image';
+import TaskList from '@tiptap/extension-task-list';
+import TaskItem from '@tiptap/extension-task-item';
+import { Table } from '@tiptap/extension-table';
+import TableRow from '@tiptap/extension-table-row';
+import TableHeader from '@tiptap/extension-table-header';
+import TableCell from '@tiptap/extension-table-cell';
+import Placeholder from '@tiptap/extension-placeholder';
+import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import { Mathematics } from '@tiptap/extension-mathematics';
+import { Markdown } from '@tiptap/markdown';
+import { Extension } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { DragHandle } from '@tiptap/extension-drag-handle-react';
+import { createLowlight } from 'lowlight';
+
+const lowlight=createLowlight();
+import { Bold,Italic,Underline as UnderlineIcon,Strikethrough,Code,Heading1,Heading2,Heading3,List,ListOrdered,CheckSquare,Quote,Minus,Table as TableIcon,Link as LinkIcon,Image as ImageIcon,Paperclip,Sparkles,Sigma,SquareSigma,Network,Info,X,Undo2,Redo2,FileText,History,Eye,Edit3,Columns3 } from 'lucide-react';
+import type { Page,Revision } from '../../shared/types';
+import { normalizeWikilinkEscapes, slugifyHeading, splitWikilink, stripFrontmatter } from '../../shared/markdownLinks';
+import { api } from '../../services/api';
+import { resolveAssetUrl, toDisplayAssets, toStorageAssets } from '../../services/http';
+import { RenderMarkdown } from './RenderMarkdown';
+import { DiffView } from './DiffView';
 import { MermaidRenderer } from '../diagrams/MermaidRenderer';
 
-interface BlockEditorProps {
-  page: Page;
-  onUpdatePage: (updates: Partial<Page>) => void;
-  onNavigateToPage: (title: string) => void;
-  onRequestAiInline: (action: 'improve' | 'summarize' | 'outline' | 'tasks' | 'explain', selectedText: string) => void;
-}
+const CODE_LANGUAGES=['typescript','javascript','tsx','jsx','python','json','bash','sql','css','html','markdown','yaml','mermaid','text'];
+// React 19's JSX types do not infer NodeViewContent's generic tag from `as`.
+const CodeContentView=NodeViewContent as unknown as React.FC<{as?:'code'}>;
+const CodeBlockView:React.FC<ReactNodeViewProps>=({node,updateAttributes})=>{ const language=String(node.attrs.language||'text');const isMermaid=language==='mermaid';return <NodeViewWrapper className={isMermaid?'mermaid-node':'code-node'} data-language={language}>{isMermaid?<><MermaidRenderer code={node.textContent}/><details className="mermaid-source"><summary>Edit diagram source</summary><pre><CodeContentView as="code"/></pre></details></>:<><div className="code-node-toolbar"><select aria-label="Code language" value={language} onChange={(e)=>updateAttributes({language:e.target.value})}>{CODE_LANGUAGES.map((lang)=><option key={lang} value={lang}>{lang}</option>)}</select></div><pre><CodeContentView as="code"/></pre></>}</NodeViewWrapper>; };
+const MermaidCodeBlock=CodeBlockLowlight.extend({addNodeView(){return ReactNodeViewRenderer(CodeBlockView);}});
 
-export const BlockEditor: React.FC<BlockEditorProps> = ({
-  page,
-  onUpdatePage,
-  onNavigateToPage,
-  onRequestAiInline,
-}) => {
-  const [title, setTitle] = useState(page.title);
-  const [content, setContent] = useState(page.content);
-  const [editorMode, setEditorMode] = useState<'visual' | 'split' | 'read'>('visual');
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
-  const [slashMenuOpen, setSlashMenuOpen] = useState(false);
-  const [slashFilter, setSlashFilter] = useState('');
-  const [wikilinkMenuOpen, setWikilinkMenuOpen] = useState(false);
-  const [wikilinkQuery, setWikilinkQuery] = useState('');
-  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
-  const [newTagInputOpen, setNewTagInputOpen] = useState(false);
-  const [newTagText, setNewTagText] = useState('');
-  const [isAiProcessing, setIsAiProcessing] = useState(false);
+// Wikilinks stay plain Markdown in storage but become clickable in the editor.
+const WikilinkDecoration=Extension.create({
+  name:'wikilinkDecoration',
+  addProseMirrorPlugins(){
+    return [new Plugin({
+      key:new PluginKey('mindora-wikilink-decoration'),
+      props:{
+        decorations(state){
+          const decorations:Decoration[]=[];
+          state.doc.descendants((node,pos)=>{
+            if(node.type.name==='codeBlock')return false;
+            if(!node.isText||!node.text)return;
+            const regex=/\[\[([^\]\n]+)\]\]/g;
+            let match:RegExpExecArray|null;
+            while((match=regex.exec(node.text))!==null){
+              const split=splitWikilink(match[1]);
+              if(!split.pageName)continue;
+              decorations.push(Decoration.inline(pos+match.index,pos+match.index+match[0].length,{class:'wikilink-inline',title:match[1],'data-wikilink':split.pageName}));
+            }
+          });
+          return DecorationSet.create(state.doc,decorations);
+        },
+      },
+    })];
+  },
+});
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const saveTimeoutRef = useRef<number | null>(null);
+interface BlockEditorProps { page:Page;onUpdatePage:(updates:Partial<Page>)=>Promise<Page|void>|Page|void;onNavigateToPage:(titleOrId:string)=>void;onRequestAiInline?:(action:string,selectedText:string)=>void;onAfterSave?:(page:Page)=>void;initialHeading?:string;hideTitle?:boolean;hideTags?:boolean }
+type SaveState='saved'|'saving'|'unsaved'|'conflict'|'save-failed'|'recovering';
+interface InlineAIState { original:string;proposed:string;from:number;to:number;action:string;loading:boolean;error?:string }
+interface SlashCommand { id:string;title:string;description:string;keywords:string;run:(editor:Editor)=>void }
 
-  useEffect(() => {
-    setTitle(page.title);
-    setContent(page.content);
-  }, [page.id]);
+const DRAFT_PREFIX='mindora-draft-v2:';
+function joinFrontmatter(frontmatter:string,body:string):string { return frontmatter?`${frontmatter}${body}`:body; }
+function wordCount(text:string):number { return text.trim()?text.trim().split(/\s+/).length:0; }
+function headingsFromMarkdown(markdown:string):{level:number;title:string;anchor:string}[] { const {body}=stripFrontmatter(markdown);let inFence=false;const out=[];for(const line of body.split('\n')){if(/^```|^~~~/.test(line))inFence=!inFence;if(inFence)continue;const m=line.match(/^(#{1,6})\s+(.+)$/);if(m)out.push({level:m[1].length,title:m[2].replace(/[*_`[\]]/g,''),anchor:m[2].trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,'').replace(/\s+/g,'-')});}return out; }
 
-  // Debounced auto-save
-  const triggerAutoSave = (newTitle: string, newContent: string) => {
-    setSaveStatus('saving');
-    if (saveTimeoutRef.current) {
-      window.clearTimeout(saveTimeoutRef.current);
-    }
-    saveTimeoutRef.current = window.setTimeout(() => {
-      onUpdatePage({ title: newTitle, content: newContent });
-      setSaveStatus('saved');
-    }, 400);
-  };
+function insertCallout(editor:Editor){ editor.chain().focus().insertContent({type:'blockquote',content:[{type:'paragraph',content:[{type:'text',text:'[!NOTE] '}, {type:'text',text:'Enter important note here.'}]}]}).run(); }
+const slashCommands:SlashCommand[]=[
+  {id:'h1',title:'Heading 1',description:'Large section heading',keywords:'title h1',run:(e)=>e.chain().focus().toggleHeading({level:1}).run()},
+  {id:'h2',title:'Heading 2',description:'Medium section heading',keywords:'h2',run:(e)=>e.chain().focus().toggleHeading({level:2}).run()},
+  {id:'h3',title:'Heading 3',description:'Small section heading',keywords:'h3',run:(e)=>e.chain().focus().toggleHeading({level:3}).run()},
+  {id:'h4',title:'Heading 4',description:'Subsection',keywords:'h4',run:(e)=>e.chain().focus().toggleHeading({level:4}).run()},
+  {id:'h5',title:'Heading 5',description:'Minor heading',keywords:'h5',run:(e)=>e.chain().focus().toggleHeading({level:5}).run()},
+  {id:'h6',title:'Heading 6',description:'Smallest heading',keywords:'h6',run:(e)=>e.chain().focus().toggleHeading({level:6}).run()},
+  {id:'todo',title:'To-do List',description:'Interactive task checklist',keywords:'task check checkbox',run:(e)=>e.chain().focus().toggleTaskList().run()},
+  {id:'bullet',title:'Bulleted List',description:'Simple bulleted list',keywords:'bullet unordered',run:(e)=>e.chain().focus().toggleBulletList().run()},
+  {id:'numbered',title:'Numbered List',description:'Ordered list',keywords:'ordered numbered',run:(e)=>e.chain().focus().toggleOrderedList().run()},
+  {id:'code',title:'Code Block',description:'Syntax-highlighted code',keywords:'code snippet',run:(e)=>e.chain().focus().toggleCodeBlock({language:'typescript'}).run()},
+  {id:'callout',title:'Callout',description:'Highlighted note or warning',keywords:'note info warning tip',run:insertCallout},
+  {id:'quote',title:'Blockquote',description:'Quoted passage',keywords:'quote',run:(e)=>e.chain().focus().toggleBlockquote().run()},
+  {id:'table',title:'Table',description:'Structured table',keywords:'grid columns rows',run:(e)=>e.chain().focus().insertTable({rows:3,cols:3,withHeaderRow:true}).run()},
+  {id:'image',title:'Image',description:'Insert an uploaded image',keywords:'photo picture',run:()=>document.getElementById('mindora-image-upload')?.click()},
+  {id:'file',title:'File attachment',description:'Upload and insert a file',keywords:'attachment document',run:()=>document.getElementById('mindora-file-upload')?.click()},
+  {id:'math',title:'Inline Equation',description:'KaTeX inline math',keywords:'latex math equation',run:(e)=>e.chain().focus().insertInlineMath({latex:'E = mc^2'}).run()},
+  {id:'block-math',title:'Block Equation',description:'KaTeX display math',keywords:'latex math equation',run:(e)=>e.chain().focus().insertBlockMath({latex:'\\int_0^1 x^2\\,dx'}).run()},
+  {id:'mermaid',title:'Mermaid Diagram',description:'Flowchart or architecture map',keywords:'diagram chart flowchart',run:(e)=>e.chain().focus().insertContent({type:'codeBlock',attrs:{language:'mermaid'},content:[{type:'text',text:'graph TD\nA[Client] --> B[Mindora]'}]}).run()},
+  {id:'divider',title:'Divider',description:'Horizontal separator',keywords:'horizontal rule line',run:(e)=>e.chain().focus().setHorizontalRule().run()},
+  {id:'link',title:'Link',description:'Link to a URL or note',keywords:'url hyperlink',run:(e)=>{const url=window.prompt('Link URL or [[Page Name]]');if(!url)return;if(url.startsWith('[['))e.chain().focus().insertContent(url).run();else e.chain().focus().setLink({href:url}).run();}},
+  {id:'wikilink',title:'Link to note',description:'Insert an Obsidian-style wikilink',keywords:'wikilink internal note',run:(e)=>e.chain().focus().insertContent('[[').run()},
+];
 
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setTitle(val);
-    triggerAutoSave(val, content);
-  };
+function removeSlashTrigger(editor:Editor):void { const {$from}=editor.state.selection;const textBefore=$from.parent.textBetween(0,$from.parentOffset,'\n','\n');const match=textBefore.match(/(?:^|\s)\/([^\s/]*)$/);if(!match)return;const length=match[0].startsWith(' ')?match[0].length-1:match[0].length;editor.chain().focus().deleteRange({from:$from.pos-length,to:$from.pos}).run(); }
 
-  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
-    setContent(val);
-    triggerAutoSave(title, val);
+export const BlockEditor:React.FC<BlockEditorProps>=({page,onUpdatePage,onNavigateToPage,onAfterSave,initialHeading,hideTitle,hideTags})=>{ const initial=useMemo(()=>stripFrontmatter(page.content),[]); const [frontmatter]=useState(initial.frontmatter);const [title,setTitle]=useState(page.title);const [mode,setMode]=useState<'visual'|'source'|'read'>('visual');const [sourceContent,setSourceContent]=useState(initial.body);const [saveState,setSaveState]=useState<SaveState>('saved');const [saveError,setSaveError]=useState('');const [slashOpen,setSlashOpen]=useState(false);const [slashQuery,setSlashQuery]=useState('');const [inlineAI,setInlineAI]=useState<InlineAIState|null>(null);const [inlineAction,setInlineAction]=useState('improve');const [instruction,setInstruction]=useState('');const [revisions,setRevisions]=useState<Revision[]>([]);const [revisionOpen,setRevisionOpen]=useState(false);const [revisionCompare,setRevisionCompare]=useState<Revision|null>(null);const [contextOpen,setContextOpen]=useState(true);const [tagInput,setTagInput]=useState('');const [slashIndex,setSlashIndex]=useState(0);const [selectionCoords,setSelectionCoords]=useState<{top:number;left:number}|null>(null);const slashNavRef=useRef<{commands:SlashCommand[];index:number}>({commands:[],index:0});const runSlashRef=useRef<(command:SlashCommand)=>void>(()=>{});const slashOpenRef=useRef(false);
+ const onAfterSaveRef=useRef(onAfterSave);onAfterSaveRef.current=onAfterSave;const editorRef=useRef<Editor|null>(null);const pendingDraftRef=useRef<{body:string;forPage:string}|null>(null);const persistRef=useRef<(options?:{overwrite?:boolean;flush?:boolean})=>Promise<void>>(async()=>{});
+ const titleRef=useRef(title);const bodyRef=useRef(initial.body);const revisionRef=useRef(page.revision);const savedContentRef=useRef(page.content);const savedTitleRef=useRef(page.title);const dirtyRef=useRef(false);const saveTimer=useRef<number|null>(null);const saveChain=useRef<Promise<void>>(Promise.resolve());const mountedPageRef=useRef(page.id);const frontmatterRef=useRef(frontmatter);frontmatterRef.current=frontmatter;titleRef.current=title;
 
-    // Detect slash command
-    const cursor = e.target.selectionStart;
-    const textBeforeCursor = val.slice(0, cursor);
-    const lastLine = textBeforeCursor.split('\n').pop() || '';
+ const currentBody=useCallback(()=>mode==='source'?sourceContent:mode==='read'?bodyRef.current:bodyRef.current,[mode,sourceContent]); // editor onUpdate keeps bodyRef synchronized.
+ const persist=useCallback(async(options:{overwrite?:boolean;flush?:boolean}={})=>{ if(mountedPageRef.current!==page.id)return;if(saveTimer.current){window.clearTimeout(saveTimer.current);saveTimer.current=null;}const body=mode==='source'?sourceContent:bodyRef.current;const nextContent=joinFrontmatter(frontmatterRef.current,toStorageAssets(body));const nextTitle=titleRef.current.trim()||'Untitled';if(!dirtyRef.current&&!options.flush)return;setSaveState('saving');setSaveError('');const pageId=page.id;const operation=saveChain.current.then(async()=>{try{const result=await api.updatePage(pageId,{title:nextTitle,content:nextContent},options.overwrite?undefined:revisionRef.current);const updated=(result as Page);revisionRef.current=updated.revision||revisionRef.current+1;savedContentRef.current=updated.content??nextContent;savedTitleRef.current=updated.title??nextTitle;dirtyRef.current=false;setSaveState('saved');try{localStorage.removeItem(DRAFT_PREFIX+pageId);}catch{/* no recovery draft to clear */}onAfterSaveRef.current?.(updated);}catch(error){const message=error instanceof Error?error.message:'Save failed';setSaveState(message.includes('Revision conflict')||message.includes('409')?'conflict':'save-failed');setSaveError(message);try{localStorage.setItem(DRAFT_PREFIX+pageId,JSON.stringify({title:nextTitle,content:nextContent,revision:revisionRef.current,savedAt:Date.now()}));}catch{/* recovery storage unavailable */}throw error;}});saveChain.current=operation.catch(()=>{});await operation; },[mode,page.id,sourceContent]);persistRef.current=persist;
+ const scheduleSave=useCallback(()=>{dirtyRef.current=true;setSaveState('unsaved');if(saveTimer.current)window.clearTimeout(saveTimer.current);saveTimer.current=window.setTimeout(()=>{void persist().catch(()=>{});},450);},[persist]);
 
-    if (lastLine.startsWith('/')) {
-      setSlashMenuOpen(true);
-      setSlashFilter(lastLine.slice(1).toLowerCase());
-    } else {
-      setSlashMenuOpen(false);
-    }
+ // Reset per page, recover failed drafts, flush pending writes on navigation.
+ useEffect(()=>{mountedPageRef.current=page.id;const split=stripFrontmatter(page.content);setTitle(page.title);titleRef.current=page.title;setSourceContent(toDisplayAssets(split.body));bodyRef.current=toDisplayAssets(split.body);revisionRef.current=page.revision;savedContentRef.current=page.content;savedTitleRef.current=page.title;dirtyRef.current=false;setSaveState('recovering');frontmatterRef.current=split.frontmatter;let recovery:string|null=null;try{recovery=localStorage.getItem(DRAFT_PREFIX+page.id);}catch{/* noop */}if(recovery){try{const draft=JSON.parse(recovery) as {title:string;content:string};if(draft.content!==page.content||draft.title!==page.title){setTitle(draft.title);titleRef.current=draft.title;const draftSplit=stripFrontmatter(draft.content);frontmatterRef.current=draftSplit.frontmatter;setSourceContent(toDisplayAssets(draftSplit.body));bodyRef.current=toDisplayAssets(draftSplit.body);pendingDraftRef.current={body:toDisplayAssets(draftSplit.body),forPage:page.id};dirtyRef.current=true;setSaveState('recovering');window.setTimeout(()=>{if(dirtyRef.current)void persistRef.current({flush:true}).catch(()=>{});},700);}}catch{/* discard malformed draft */}}else setSaveState('saved');return()=>{if(saveTimer.current){window.clearTimeout(saveTimer.current);if(dirtyRef.current)void persistRef.current({flush:true}).catch(()=>{});}};},[page.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Detect wikilink auto-complete
-    const wikilinkMatch = textBeforeCursor.match(/\[\[([^\]]*)$/);
-    if (wikilinkMatch) {
-      setWikilinkMenuOpen(true);
-      setWikilinkQuery(wikilinkMatch[1]);
-    } else {
-      setWikilinkMenuOpen(false);
-    }
-  };
+ const editor=useEditor({extensions:[StarterKit.configure({codeBlock:false,link:{openOnClick:false},underline:{}}),Link.configure({openOnClick:false,autolink:true,protocols:['http','https','mailto']}),Image.configure({inline:true,allowBase64:false}),TaskList,TaskItem.configure({nested:true}),Table.configure({resizable:true}),TableRow,TableHeader,TableCell,Placeholder.configure({placeholder:"Type '/' for commands, '[[' to link notes, or start writing..."}),MermaidCodeBlock.configure({lowlight}),Mathematics.configure({katexOptions:{throwOnError:false,strict:false}}),Markdown,WikilinkDecoration],content:toDisplayAssets(initial.body),contentType:'markdown',immediatelyRender:false,onUpdate:({editor:current})=>{const markdown=normalizeWikilinkEscapes(current.getMarkdown());bodyRef.current=markdown;if(mode==='visual')scheduleSave();const {$from}=current.state.selection;const textBefore=$from.parent.textBetween(0,$from.parentOffset,'\n','\n');const slashMatch=textBefore.match(/(?:^|\s)\/([^\s/]*)$/);setSlashOpen(Boolean(slashMatch));setSlashQuery(slashMatch?.[1].toLowerCase()||'');setSlashIndex(0);},onSelectionUpdate:({editor:current})=>{const {from,to}=current.state.selection;if(from===to){setSelectionCoords(null);return;}const start=current.view.coordsAtPos(from);const end=current.view.coordsAtPos(to);setSelectionCoords({top:Math.min(start.top,end.top),left:(start.left+end.right)/2});},editorProps:{handleClick(_view,_pos,event){const element=(event.target as HTMLElement)?.closest?.('[data-wikilink]') as HTMLElement|null;if(element){const target=element.getAttribute('data-wikilink')||'';onNavigateToPage(target);return true;}return false;},handleKeyDown(_view,event){if(!slashOpenRef.current)return false;const commands=slashNavRef.current.commands;if(event.key==='ArrowDown'){setSlashIndex((index)=>commands.length?(index+1)%commands.length:0);return true;}if(event.key==='ArrowUp'){setSlashIndex((index)=>commands.length?(index-1+commands.length)%commands.length:0);return true;}if(event.key==='Enter'){const command=commands[slashNavRef.current.index];if(command){event.preventDefault();runSlashRef.current(command);return true;}}if(event.key==='Escape'){setSlashOpen(false);return true;}return false;}},onBlur:()=>{if(dirtyRef.current)void persist().catch(()=>{});}},[page.id]);editorRef.current=editor;
+ // The editor is created asynchronously when `immediatelyRender` is false.
+ // Apply a recovered draft once the instance is actually available.
+ useEffect(()=>{const pending=pendingDraftRef.current;if(!editor||!pending||pending.forPage!==page.id)return;editor.commands.setContent(pending.body,{contentType:'markdown',emitUpdate:false});pendingDraftRef.current=null;},[editor,page.id]);
+ const scrollToHeading=useCallback((title:string)=>{const wanted=slugifyHeading(title);if(mode==='read'){document.getElementById(wanted)?.scrollIntoView({behavior:'smooth',block:'center'});return;}if(!editor)return;let target:number|null=null;editor.state.doc.descendants((node,pos)=>{if(target!==null)return false;if(node.type.name==='heading'&&slugifyHeading(node.textContent)===wanted){target=pos;return false;}return true;});if(target!==null){const dom=editor.view.nodeDOM(target) as HTMLElement|null;dom?.scrollIntoView({behavior:'smooth',block:'center'});}},[editor,mode]);
+ useEffect(()=>{if(initialHeading)scrollToHeading(initialHeading);},[initialHeading,scrollToHeading]); // Content synchronization per page handled explicitly.
 
-  // Insert template or block at cursor position
-  const insertTextAtCursor = (textToInsert: string, replaceSlash = false) => {
-    if (!textareaRef.current) return;
-    const textarea = textareaRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
+ // Explicit flush from global keyboard shortcuts and navigation.
+ useEffect(()=>{const flush=()=>{if(dirtyRef.current)void persist().catch(()=>{});};window.addEventListener('mindora-flush-save',flush);return()=>window.removeEventListener('mindora-flush-save',flush);},[persist]);
 
-    let before = content.slice(0, start);
-    let after = content.slice(end);
+ // External revision-aware synchronization; never overwrite dirty local content.
+ useEffect(()=>{if(!editor)return;if(savedContentRef.current===page.content&&savedTitleRef.current===page.title)return;if(dirtyRef.current){if(page.content!==savedContentRef.current||page.title!==savedTitleRef.current)setSaveState('conflict');return;}const split=stripFrontmatter(page.content);setTitle(page.title);titleRef.current=page.title;setSourceContent(toDisplayAssets(split.body));bodyRef.current=toDisplayAssets(split.body);frontmatterRef.current=split.frontmatter;editor.commands.setContent(toDisplayAssets(split.body),{contentType:'markdown',emitUpdate:false});savedContentRef.current=page.content;savedTitleRef.current=page.title;revisionRef.current=page.revision;setSaveState('saved');},[page.content,page.title,page.revision,editor]); // saved refs update on local save; conflicts remain explicit.
 
-    if (replaceSlash) {
-      const lastSlashIdx = before.lastIndexOf('/');
-      if (lastSlashIdx >= 0) {
-        before = before.slice(0, lastSlashIdx);
-      }
-    }
+ useEffect(()=>{if(!editor)return;if(mode!=='visual')return;},[mode,editor]);useEffect(()=>{if(mode==='source'){const current=editor?normalizeWikilinkEscapes(editor.getMarkdown()):bodyRef.current;setSourceContent(current);bodyRef.current=current;}else if(mode==='visual'&&editor){const source=sourceContent;editor.commands.setContent(source,{contentType:'markdown',emitUpdate:false});bodyRef.current=source;}},[mode]); // source conversion only on explicit mode switch; eslint not available.
 
-    const updated = before + textToInsert + after;
-    setContent(updated);
-    triggerAutoSave(title, updated);
-    setSlashMenuOpen(false);
-    setWikilinkMenuOpen(false);
+ const filteredCommands=slashCommands.filter((command)=>!slashQuery||`${command.title} ${command.keywords}`.toLowerCase().includes(slashQuery));const runSlash=(command:SlashCommand)=>{if(!editor)return;removeSlashTrigger(editor);command.run(editor);setSlashOpen(false);scheduleSave();};runSlashRef.current=runSlash;slashNavRef.current={commands:filteredCommands,index:Math.min(slashIndex,Math.max(0,filteredCommands.length-1))};slashOpenRef.current=slashOpen;const chain=()=>editor?.chain().focus();const insertImage=async(file:File)=>{if(!file||!editor)return;const attachment=await api.uploadAttachment(page.workspaceId,file,page.id);const alt=file.name.replace(/\.[^.]+$/,'');editor.chain().focus().setImage({src:resolveAssetUrl(attachment.url),alt}).run();scheduleSave();};const insertFile=async(file:File)=>{if(!file||!editor)return;const attachment=await api.uploadAttachment(page.workspaceId,file,page.id);if(file.type.startsWith('image/'))editor.chain().focus().setImage({src:resolveAssetUrl(attachment.url),alt:file.name}).run();else editor.chain().focus().insertContent({type:'paragraph',content:[{type:'text',text:file.name,marks:[{type:'link',attrs:{href:resolveAssetUrl(attachment.url)}}]}]}).run();scheduleSave();};
+ const runInlineAI=async(action=inlineAction)=>{if(!editor)return;const {from,to}=editor.state.selection;const original=editor.state.doc.textBetween(from,to,'\n','\n');if(!original.trim())return;setInlineAI({original,proposed:'',from,to,action,loading:true});try{const result=await api.inlineAI({action,selectedText:original,instruction,documentContext:normalizeWikilinkEscapes(editor.getMarkdown()).slice(0,12_000)});setInlineAI({original,proposed:result.proposed,from,to,action,loading:false});}catch(error){setInlineAI({original,proposed:'',from,to,action,loading:false,error:error instanceof Error?error.message:'AI request failed'});}};const acceptInline=(mode:'replace'|'insert')=>{if(!inlineAI||!editor||!inlineAI.proposed)return;if(mode==='replace')editor.chain().focus().setTextSelection({from:inlineAI.from,to:inlineAI.to}).insertContent(inlineAI.proposed,{contentType:'markdown'}).run();else editor.chain().focus().insertContentAt(inlineAI.to,`\n\n${inlineAI.proposed}`,{contentType:'markdown'}).run();setInlineAI(null);scheduleSave();};
+ const sourceUpdate=(value:string)=>{setSourceContent(value);bodyRef.current=value;scheduleSave();};const titleUpdate=(value:string)=>{setTitle(value);titleRef.current=value;scheduleSave();};const fullMarkdown=joinFrontmatter(frontmatterRef.current,mode==='source'?sourceContent:bodyRef.current);const outline=headingsFromMarkdown(fullMarkdown);const [backlinkState,setBacklinkState]=useState<{id:string;title:string;excerpt:string}[]>([]);useEffect(()=>{let cancelled=false;void api.getBacklinks(page.id).then((links:{id:string;title:string;excerpt:string}[])=>{if(!cancelled)setBacklinkState(links);}).catch(()=>{});return()=>{cancelled=true;};},[page.id,page.content,page.revision]);const [allPages,setAllPages]=useState<Page[]>([]);useEffect(()=>{void api.listPages(page.workspaceId).then(setAllPages).catch(()=>{});},[page.workspaceId]);const loadRevisions=async()=>{try{setRevisions(await api.listRevisions(page.id));setRevisionOpen(true);}catch(error){setSaveError(error instanceof Error?error.message:'Could not load revisions');}};const addTag=()=>{const tag=tagInput.trim().replace(/^#/,'').toLowerCase();if(!tag)return;if(!page.tags.includes(tag))void onUpdatePage({tags:[...page.tags,tag]});setTagInput('');};const removeTag=async(tag:string)=>{await onUpdatePage({tags:page.tags.filter((t)=>t!==tag)});};const currentSave=dirtyRef.current?'unsaved':saveState;void currentSave;void currentBody;
 
-    setTimeout(() => {
-      textarea.focus();
-      const newCursor = before.length + textToInsert.length;
-      textarea.setSelectionRange(newCursor, newCursor);
-    }, 50);
-  };
+ return <div className="editor-shell"><input id="mindora-image-upload" type="file" accept="image/*" hidden onChange={(e)=>{const file=e.target.files?.[0];if(file)void insertImage(file);e.target.value='';}}/><input id="mindora-file-upload" type="file" hidden onChange={(e)=>{const file=e.target.files?.[0];if(file)void insertFile(file);e.target.value='';}}/>
+  <header className="editor-toolbar" aria-label="Editor toolbar"><div className="mode-switcher" role="tablist">{(['visual','source','read'] as const).map((value)=><button key={value} role="tab" aria-selected={mode===value} className={mode===value?'active':''} onClick={()=>{if(mode==='source'&&value!=='source'){/* schedule reads source */}setMode(value);}}>{value==='visual'?<Edit3 size={14}/>:value==='source'?<FileText size={14}/>:<Eye size={14}/>}{value==='visual'?'Write':value==='source'?'Markdown':'Read'}</button>)}</div>
+   {mode==='visual'&&editor&&<div className="formatting-toolbar"><button title="Bold (Ctrl+B)" onClick={()=>chain()?.toggleBold().run()} className={editor.isActive('bold')?'active':''}><Bold size={15}/></button><button title="Italic (Ctrl+I)" onClick={()=>chain()?.toggleItalic().run()} className={editor.isActive('italic')?'active':''}><Italic size={15}/></button><button title="Underline" onClick={()=>chain()?.toggleUnderline().run()} className={editor.isActive('underline')?'active':''}><UnderlineIcon size={15}/></button><button title="Strikethrough" onClick={()=>chain()?.toggleStrike().run()} className={editor.isActive('strike')?'active':''}><Strikethrough size={15}/></button><button title="Inline code" onClick={()=>chain()?.toggleCode().run()} className={editor.isActive('code')?'active':''}><Code size={15}/></button><span className="toolbar-divider"/><button title="Heading 1" onClick={()=>chain()?.toggleHeading({level:1}).run()} className={editor.isActive('heading',{level:1})?'active':''}><Heading1 size={15}/></button><button title="Heading 2" onClick={()=>chain()?.toggleHeading({level:2}).run()} className={editor.isActive('heading',{level:2})?'active':''}><Heading2 size={15}/></button><button title="Heading 3" onClick={()=>chain()?.toggleHeading({level:3}).run()} className={editor.isActive('heading',{level:3})?'active':''}><Heading3 size={15}/></button><span className="toolbar-divider"/><button title="Bulleted list" onClick={()=>chain()?.toggleBulletList().run()}><List size={15}/></button><button title="Numbered list" onClick={()=>chain()?.toggleOrderedList().run()}><ListOrdered size={15}/></button><button title="Task list" onClick={()=>chain()?.toggleTaskList().run()}><CheckSquare size={15}/></button><button title="Quote" onClick={()=>chain()?.toggleBlockquote().run()}><Quote size={15}/></button><button title="Divider" onClick={()=>chain()?.setHorizontalRule().run()}><Minus size={15}/></button><span className="toolbar-divider"/><button title="Insert table" onClick={()=>chain()?.insertTable({rows:3,cols:3,withHeaderRow:true}).run()}><TableIcon size={15}/></button><button title="Link" onClick={()=>{const url=window.prompt('Link URL');if(url)chain()?.setLink({href:url}).run();}}><LinkIcon size={15}/></button><button title="Image" onClick={()=>document.getElementById('mindora-image-upload')?.click()}><ImageIcon size={15}/></button><button title="Attachment" onClick={()=>document.getElementById('mindora-file-upload')?.click()}><Paperclip size={15}/></button><button title="Inline equation" onClick={()=>chain()?.insertInlineMath({latex:'E = mc^2'}).run()}><Sigma size={15}/></button><button title="Block equation" onClick={()=>chain()?.insertBlockMath({latex:'x^2 + y^2 = z^2'}).run()}><SquareSigma size={15}/></button><button title="Mermaid diagram" onClick={()=>runSlash(slashCommands.find((c)=>c.id==='mermaid')!)}><Network size={15}/></button><span className="toolbar-divider"/><button title="Undo" onClick={()=>chain()?.undo().run()}><Undo2 size={15}/></button><button title="Redo" onClick={()=>chain()?.redo().run()}><Redo2 size={15}/></button><span className="toolbar-divider"/><button title="Inline AI" onClick={()=>void runInlineAI()}><Sparkles size={15}/></button></div>}
+   {editor&&mode==='visual'&&editor.state.selection.from!==editor.state.selection.to&&<div className="floating-selection-toolbar" role="toolbar" aria-label="Selection actions" style={selectionCoords?{top:Math.max(60,selectionCoords.top-44),left:selectionCoords.left}:undefined}><button onClick={()=>chain()?.toggleBold().run()}><Bold size={13}/></button><button onClick={()=>chain()?.toggleItalic().run()}><Italic size={13}/></button><button onClick={()=>void runInlineAI('improve')}><Sparkles size={13}/>AI</button></div>}
+   <div className="editor-actions"><span className={`save-status ${saveState}`} role="status" aria-live="polite">{saveState==='saved'?'Saved':saveState==='saving'?'Saving…':saveState==='unsaved'?'Unsaved':saveState==='conflict'?'Conflict detected':saveState==='recovering'?'Recovering…':'Save failed'}</span><button className="icon-button" title="Version history" onClick={()=>void loadRevisions()}><History size={15}/></button><button className="icon-button" title="Context panel" onClick={()=>setContextOpen(!contextOpen)}><Columns3 size={15}/></button></div>
+  </header>
+  {saveError&&<div className="editor-alert" role="alert">{saveError}{saveState==='conflict'&&<><button onClick={()=>{setSaveState('saved');dirtyRef.current=true;void persist({overwrite:true}).catch(()=>{});}}>Review & overwrite</button><button onClick={()=>window.location.reload()}>Reload</button></>}{saveState==='save-failed'&&<button onClick={()=>void persist().catch(()=>{})}>Retry</button>}</div>}
+  <div className={`editor-workspace ${contextOpen?'with-context':''}`}><main className="editor-pane">{!hideTitle&&<div className="document-title"><input aria-label="Page title" value={title} onChange={(e)=>titleUpdate(e.target.value)} onBlur={()=>{if(dirtyRef.current)void persist().catch(()=>{});}} placeholder="Untitled" /><div className="document-meta">{wordCount(fullMarkdown)} words · {Math.max(1,Math.ceil(wordCount(fullMarkdown)/200))} min read</div></div>}
+   {!hideTags&&<div className="page-properties"><div className="tag-editor">{(page.tags||[]).map((tag)=><span key={tag} className="tag-chip">#{tag}<button onClick={()=>void removeTag(tag)} aria-label={`Remove tag ${tag}`}><X size={10}/></button></span>)}<input value={tagInput} onChange={(e)=>setTagInput(e.target.value)} onKeyDown={(e)=>{if(e.key==='Enter'){e.preventDefault();addTag();}}} placeholder="Add tag" aria-label="Add tag"/></div></div>}
+   {mode==='visual'&&editor&&<><DragHandle editor={editor} className="drag-handle"><span title="Drag block">⋮⋮</span></DragHandle>{slashOpen&&<div className="slash-menu" role="listbox" aria-label="Insert block">{filteredCommands.slice(0,30).map((command,index)=><button key={command.id} role="option" aria-selected={index===slashIndex} className={index===slashIndex?'active':''} onMouseEnter={()=>setSlashIndex(index)} onClick={()=>runSlash(command)}><strong>{command.title}</strong><span>{command.description}</span></button>)}{filteredCommands.length===0&&<span className="muted">No matching commands</span>}</div>}{inlineAI&&<section className="inline-ai" aria-label="Inline AI proposal"><header><strong><Sparkles size={14}/>Inline AI</strong><button onClick={()=>setInlineAI(null)} aria-label="Close"><X size={14}/></button></header><label>Action<select value={inlineAI.action} disabled={inlineAI.loading} onChange={(e)=>{const action=e.target.value;setInlineAI({...inlineAI,action});setInlineAction(action);}}><option value="improve">Improve writing</option><option value="rewrite">Rewrite</option><option value="expand">Expand</option><option value="shorten">Shorten</option><option value="summarize">Summarize</option><option value="explain">Explain</option><option value="tasks">Extract tasks</option><option value="outline">Generate outline</option><option value="continue">Continue</option><option value="translate">Translate</option><option value="custom">Custom</option></select></label>{inlineAI.action==='custom'&&<input value={instruction} onChange={(e)=>setInstruction(e.target.value)} placeholder="Custom instruction"/>}<button onClick={()=>void runInlineAI(inlineAI.action)} disabled={inlineAI.loading}>{inlineAI.loading?'Generating…':'Generate'}</button>{inlineAI.error&&<p className="error">{inlineAI.error}</p>}{inlineAI.proposed&&<><DiffView original={inlineAI.original} proposed={inlineAI.proposed}/><div className="inline-ai-actions"><button className="primary" onClick={()=>acceptInline('replace')}>Accept replace</button><button onClick={()=>acceptInline('insert')}>Insert instead</button><button onClick={()=>setInlineAI(null)}>Reject</button></div></>}</section>}<EditorContent editor={editor}/></>}
+   {mode==='source'&&<textarea className="source-editor" value={sourceContent} onChange={(e)=>sourceUpdate(e.target.value)} onBlur={()=>void persist().catch(()=>{})} spellCheck={false} aria-label="Markdown source"/>}
+   {mode==='read'&&<RenderMarkdown markdown={bodyRef.current} onNavigate={onNavigateToPage}/>}
+  </main>
+  {contextOpen&&<aside className="context-panel"><section><h3><FileText size={14}/>Outline</h3>{outline.length===0?<p className="muted">Headings will appear here.</p>:<nav>{outline.map((heading,index)=><a key={`${heading.anchor}-${index}`} href={`#${heading.anchor}`} onClick={(event)=>{event.preventDefault();scrollToHeading(heading.title);}} style={{paddingLeft:`${(heading.level-1)*10}px`}}>{heading.title}</a>)}</nav>}</section><section><h3>Backlinks</h3>{backlinkState.length===0?<p className="muted">No incoming links.</p>:backlinkState.map((link)=><button key={link.id} onClick={()=>onNavigateToPage(link.id)}><strong>{link.title}</strong><span>{link.excerpt}</span></button>)}</section><section><h3>Page info</h3><dl><dt>Created</dt><dd>{new Date(page.createdAt).toLocaleString()}</dd><dt>Updated</dt><dd>{new Date(page.updatedAt).toLocaleString()}</dd><dt>Revision</dt><dd>{page.revision}</dd><dt>Parent</dt><dd>{page.parentId||'Root'}</dd></dl></section><section><h3><Info size={14}/>Linked pages</h3>{allPages.filter((p)=>p.id!==page.id).slice(0,12).map((p)=><button key={p.id} onClick={()=>onNavigateToPage(p.id)}>{p.icon||'📄'} {p.title}</button>)}</section></aside>}</div>
+  {revisionOpen&&<div className="modal-backdrop" onClick={()=>setRevisionOpen(false)}><section className="modal revision-modal" onClick={(e)=>e.stopPropagation()}><header><h2>Version history</h2><button onClick={()=>setRevisionOpen(false)}><X size={16}/></button></header>{revisions.length===0?<p>No previous revisions.</p>:revisions.map((revision)=><div className="revision-item" key={revision.id}><div><strong>Revision {revision.revisionNumber}</strong><span>{new Date(revision.createdAt).toLocaleString()}</span><p>{revision.title}</p></div><button onClick={()=>setRevisionCompare(revisionCompare?.id===revision.id?null:revision)}>Compare</button><button onClick={()=>{void api.restoreRevision(page.id,revision.id);setRevisionOpen(false);}}>Restore</button>{revisionCompare?.id===revision.id&&<DiffView original={page.content} proposed={revision.content}/>}</div>)}</section></div>}
+ </div>; };
 
-  // Toggle checklist checkbox directly inside markdown
-  const handleToggleCheckbox = (lineIndex: number) => {
-    const lines = content.split('\n');
-    if (lineIndex >= 0 && lineIndex < lines.length) {
-      const line = lines[lineIndex];
-      if (line.includes('- [ ]')) {
-        lines[lineIndex] = line.replace('- [ ]', '- [x]');
-      } else if (line.includes('- [x]')) {
-        lines[lineIndex] = line.replace('- [x]', '- [ ]');
-      }
-      const updated = lines.join('\n');
-      setContent(updated);
-      triggerAutoSave(title, updated);
-    }
-  };
 
-  // Add tag
-  const handleAddTag = () => {
-    if (!newTagText.trim()) return;
-    const clean = newTagText.trim().replace(/^#/, '').toLowerCase();
-    const existing = page.tags || [];
-    if (!existing.includes(clean)) {
-      onUpdatePage({ tags: [...existing, clean] });
-    }
-    setNewTagText('');
-    setNewTagInputOpen(false);
-  };
 
-  const handleRemoveTag = (tagToRemove: string) => {
-    const existing = page.tags || [];
-    onUpdatePage({ tags: existing.filter((t) => t !== tagToRemove) });
-  };
 
-  // Execute AI action on document
-  const handleAiAction = async (action: 'improve' | 'summarize' | 'outline' | 'tasks' | 'explain') => {
-    setIsAiProcessing(true);
-    try {
-      const prompt = content.slice(0, 3000);
-      const res = await aiService.executeInlineAction(action, prompt);
-      if (res && res.trim()) {
-        const appended = `${content}\n\n---\n\n### Mindora AI (${action.toUpperCase()})\n\n${res}`;
-        setContent(appended);
-        triggerAutoSave(title, appended);
-      }
-    } catch (err: any) {
-      console.error('AI Inline Action failed:', err);
-    } finally {
-      setIsAiProcessing(false);
-    }
-  };
-
-  // Word count and reading time
-  const wordCount = content.trim().length > 0 ? content.trim().split(/\s+/).length : 0;
-  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
-
-  // Backlinks
-  const backlinks = graphService.getBacklinks(page.title);
-
-  // Available pages for wikilink autocomplete
-  const allPages = storage.getPages();
-  const filteredWikilinkPages = allPages.filter(
-    (p) => p.id !== page.id && p.title.toLowerCase().includes(wikilinkQuery.toLowerCase())
-  );
-
-  // Slash commands registry
-  const slashCommands = [
-    { title: 'Heading 1', desc: 'Large section heading', icon: Heading1, action: () => insertTextAtCursor('\n# ', true) },
-    { title: 'Heading 2', desc: 'Medium section heading', icon: Heading2, action: () => insertTextAtCursor('\n## ', true) },
-    { title: 'Heading 3', desc: 'Small section heading', icon: Heading3, action: () => insertTextAtCursor('\n### ', true) },
-    { title: 'To-do List', desc: 'Interactive task checklist', icon: CheckSquare, action: () => insertTextAtCursor('\n- [ ] ', true) },
-    { title: 'Bullet List', desc: 'Simple bulleted list', icon: List, action: () => insertTextAtCursor('\n- ', true) },
-    { title: 'Code Block', desc: 'Monospace code block', icon: Code, action: () => insertTextAtCursor('\n```typescript\n\n```', true) },
-    { title: 'Callout Note', desc: 'Highlighted alert box', icon: Info, action: () => insertTextAtCursor('\n> [!NOTE]\n> Enter important note here.\n', true) },
-    { title: 'Table', desc: 'Structured markdown table', icon: TableIcon, action: () => insertTextAtCursor('\n| Column 1 | Column 2 |\n|---|---|\n| Item 1 | Item 2 |\n', true) },
-    { title: 'Mermaid Diagram', desc: 'Flowchart or architecture map', icon: FileCode, action: () => insertTextAtCursor('\n```mermaid\ngraph TD\nA[Client] --> B[Mindora Engine]\nB --> C[Ollama / Local AI]\n```\n', true) },
-    { title: 'Divider', desc: 'Visual horizontal line', icon: Edit3, action: () => insertTextAtCursor('\n---\n', true) },
-  ];
-
-  const filteredSlashCommands = slashCommands.filter(
-    (c) => c.title.toLowerCase().includes(slashFilter) || c.desc.toLowerCase().includes(slashFilter)
-  );
-
-  // Interactive Markdown Renderer
-  const renderInteractiveMarkdown = (text: string) => {
-    const lines = text.split('\n');
-    let inCodeBlock = false;
-    let codeLanguage = '';
-    let codeBuffer: string[] = [];
-    const elements: React.ReactNode[] = [];
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      // Code block start / end
-      if (line.startsWith('```')) {
-        if (!inCodeBlock) {
-          inCodeBlock = true;
-          codeLanguage = line.replace(/^```/, '').trim() || 'text';
-          codeBuffer = [];
-        } else {
-          inCodeBlock = false;
-          const fullCode = codeBuffer.join('\n');
-          const codeId = `code-${i}`;
-
-          if (codeLanguage === 'mermaid') {
-            elements.push(
-              <div key={`mermaid-${i}`} className="my-4">
-                <MermaidRenderer code={fullCode} />
-              </div>
-            );
-          } else {
-            elements.push(
-              <div key={codeId} className="terminal-card my-4 relative group">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#e5e5e5] dark:border-[#2e2e2e]">
-                  <div className="terminal-traffic-lights">
-                    <div className="traffic-light traffic-red" />
-                    <div className="traffic-light traffic-yellow" />
-                    <div className="traffic-light traffic-green" />
-                    <span className="text-[11px] font-mono text-[#737373] dark:text-[#a3a3a3] ml-2">
-                      {codeLanguage}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(fullCode);
-                      setCopiedCodeId(codeId);
-                      setTimeout(() => setCopiedCodeId(null), 1500);
-                    }}
-                    className="btn-pill btn-pill-sm text-[10px]"
-                  >
-                    {copiedCodeId === codeId ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
-                    <span>{copiedCodeId === codeId ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-                <pre className="overflow-x-auto text-xs font-mono leading-relaxed text-black dark:text-white">
-                  <code>{fullCode}</code>
-                </pre>
-              </div>
-            );
-          }
-        }
-        continue;
-      }
-
-      if (inCodeBlock) {
-        codeBuffer.push(line);
-        continue;
-      }
-
-      // Headers
-      if (line.startsWith('# ')) {
-        elements.push(
-          <h1 key={i} className="font-heading text-2xl font-bold mt-6 mb-3 text-black dark:text-white">
-            {line.replace(/^# /, '')}
-          </h1>
-        );
-      } else if (line.startsWith('## ')) {
-        elements.push(
-          <h2 key={i} className="font-heading text-xl font-semibold mt-5 mb-2.5 text-black dark:text-white">
-            {line.replace(/^## /, '')}
-          </h2>
-        );
-      } else if (line.startsWith('### ')) {
-        elements.push(
-          <h3 key={i} className="font-heading text-lg font-semibold mt-4 mb-2 text-black dark:text-white">
-            {line.replace(/^### /, '')}
-          </h3>
-        );
-      }
-      // Horizontal Rule
-      else if (line.trim() === '---') {
-        elements.push(<hr key={i} className="my-6 border-[#e5e5e5] dark:border-[#2e2e2e]" />);
-      }
-      // Interactive Checkbox
-      else if (line.startsWith('- [ ] ') || line.startsWith('- [x] ')) {
-        const isChecked = line.startsWith('- [x] ');
-        const itemText = line.replace(/^- \[[ x]\] /, '');
-        elements.push(
-          <div key={i} className="flex items-center space-x-2.5 my-1.5 group">
-            <input
-              type="checkbox"
-              checked={isChecked}
-              onChange={() => handleToggleCheckbox(i)}
-              className="w-4 h-4 rounded border-[#d4d4d4] dark:border-[#404040] accent-black dark:accent-white cursor-pointer"
-            />
-            <span className={`text-[14px] leading-relaxed transition-all ${isChecked ? 'line-through text-[#a3a3a3]' : 'text-black dark:text-white'}`}>
-              {renderInlineSpans(itemText)}
-            </span>
-          </div>
-        );
-      }
-      // Bullet items
-      else if (line.startsWith('- ')) {
-        elements.push(
-          <li key={i} className="ml-5 list-disc text-[14px] leading-relaxed my-1 text-black dark:text-white">
-            {renderInlineSpans(line.replace(/^- /, ''))}
-          </li>
-        );
-      }
-      // Callout box
-      else if (line.startsWith('> [!NOTE]') || line.startsWith('> [!TIP]') || line.startsWith('> [!WARNING]')) {
-        const type = line.includes('WARNING') ? 'warning' : line.includes('TIP') ? 'tip' : 'note';
-        elements.push(
-          <div 
-            key={i} 
-            className={`my-3 p-3.5 rounded-xl border border-l-4 text-xs leading-relaxed ${
-              type === 'warning'
-                ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 border-l-amber-500 text-amber-900 dark:text-amber-200'
-                : 'bg-[#fafafa] dark:bg-[#1e1e1e] border-[#e5e5e5] dark:border-[#2e2e2e] border-l-black dark:border-l-white text-black dark:text-white'
-            }`}
-          >
-            <div className="font-semibold uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1.5">
-              {type === 'warning' ? <AlertTriangle size={12} /> : <Info size={12} />}
-              <span>{type}</span>
-            </div>
-            <div>{renderInlineSpans(lines[i + 1]?.replace(/^>\s*/, '') || '')}</div>
-          </div>
-        );
-        i++; // skip next line as part of callout
-      }
-      // Standard Paragraph
-      else if (line.trim().length > 0) {
-        elements.push(
-          <p key={i} className="text-[14px] leading-relaxed my-2 text-[#525252] dark:text-[#d4d4d4]">
-            {renderInlineSpans(line)}
-          </p>
-        );
-      }
-    }
-
-    return elements;
-  };
-
-  // Parses inline `[[Wikilinks]]`, `**bold**`, `*italic*`, and `` `code` ``
-  const renderInlineSpans = (text: string): React.ReactNode => {
-    const parts = text.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|`[^`]+`)/g);
-
-    return parts.map((part, idx) => {
-      // Wikilink
-      if (part.startsWith('[[') && part.endsWith(']]')) {
-        const linkTarget = part.slice(2, -2).trim();
-        return (
-          <button
-            key={idx}
-            onClick={() => onNavigateToPage(linkTarget)}
-            className="inline-flex items-center gap-1 font-medium text-black dark:text-white underline decoration-[#a3a3a3] hover:decoration-black dark:hover:decoration-white transition-all cursor-pointer mx-0.5"
-            title={`Jump to note: ${linkTarget}`}
-          >
-            <span>{linkTarget}</span>
-          </button>
-        );
-      }
-
-      // Bold
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={idx} className="font-semibold text-black dark:text-white">{part.slice(2, -2)}</strong>;
-      }
-
-      // Inline code
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return (
-          <code key={idx} className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#f5f5f5] dark:bg-[#222222] border border-[#e5e5e5] dark:border-[#333] text-black dark:text-white mx-0.5">
-            {part.slice(1, -1)}
-          </code>
-        );
-      }
-
-      return part;
-    });
-  };
-
-  return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-[#171717] select-text transition-colors">
-      {/* Document Top Bar & Metadata */}
-      <div className="h-12 border-b border-[#e5e5e5] dark:border-[#262626] px-6 flex items-center justify-between select-none">
-        {/* Left: Editor View Mode Switcher Pills */}
-        <div className="flex items-center space-x-2">
-          <div className="flex items-center space-x-1 p-0.5 rounded-full border border-[#e5e5e5] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1f1f1f]">
-            <button
-              onClick={() => setEditorMode('visual')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                editorMode === 'visual'
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-[#737373] dark:text-[#a3a3a3] hover:text-black dark:hover:text-white'
-              }`}
-            >
-              Write
-            </button>
-            <button
-              onClick={() => setEditorMode('split')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                editorMode === 'split'
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-[#737373] dark:text-[#a3a3a3] hover:text-black dark:hover:text-white'
-              }`}
-            >
-              Split
-            </button>
-            <button
-              onClick={() => setEditorMode('read')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                editorMode === 'read'
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-[#737373] dark:text-[#a3a3a3] hover:text-black dark:hover:text-white'
-              }`}
-            >
-              Preview
-            </button>
-          </div>
-
-          <div className="flex items-center space-x-2 text-[11px] text-[#737373] dark:text-[#a3a3a3] font-mono ml-2">
-            <span className={`inline-block w-2 h-2 rounded-full ${saveStatus === 'saved' ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
-            <span>{saveStatus === 'saved' ? 'Saved' : 'Autosaving...'}</span>
-          </div>
-        </div>
-
-        {/* Right: Word Count, AI Assist & Export Actions */}
-        <div className="flex items-center space-x-2">
-          <div className="hidden sm:flex items-center space-x-2 font-mono text-[11px] text-[#737373] dark:text-[#a3a3a3] mr-2">
-            <span>{wordCount} words</span>
-            <span>·</span>
-            <span>~{readingTime} min read</span>
-          </div>
-
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(content);
-              alert('Markdown content copied to clipboard.');
-            }}
-            className="btn-pill btn-pill-sm"
-            title="Copy Raw Markdown"
-          >
-            <Copy size={11} />
-            <span className="hidden sm:inline">Copy</span>
-          </button>
-
-          <button
-            onClick={() => {
-              const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `${title.replace(/\s+/g, '-').toLowerCase() || 'note'}.md`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-            className="btn-pill btn-pill-sm"
-            title="Download .md file"
-          >
-            <Download size={11} />
-            <span className="hidden sm:inline">Export</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Document Body */}
-      <div className="flex-1 overflow-y-auto px-6 md:px-16 py-8 max-w-4xl mx-auto w-full">
-        {/* Document Title Header */}
-        <div className="mb-4">
-          <input
-            type="text"
-            value={title}
-            onChange={handleTitleChange}
-            placeholder="Untitled Note"
-            className="w-full bg-transparent font-heading text-3xl font-bold tracking-tight text-black dark:text-white focus:outline-none placeholder:text-[#a3a3a3]"
-          />
-        </div>
-
-        {/* Tags Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-6">
-          {(page.tags || []).map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-[#fafafa] dark:bg-[#222222] border border-[#e5e5e5] dark:border-[#333] text-[#525252] dark:text-[#d4d4d4]"
-            >
-              <span>#{tag}</span>
-              <button
-                onClick={() => handleRemoveTag(tag)}
-                className="hover:text-red-500"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {newTagInputOpen ? (
-            <div className="inline-flex items-center gap-1">
-              <input
-                type="text"
-                autoFocus
-                placeholder="tag name"
-                value={newTagText}
-                onChange={(e) => setNewTagText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAddTag();
-                  if (e.key === 'Escape') setNewTagInputOpen(false);
-                }}
-                className="px-2 py-0.5 text-xs rounded-full border border-black dark:border-white bg-transparent text-black dark:text-white focus:outline-none w-24"
-              />
-              <button onClick={handleAddTag} className="btn-pill btn-pill-sm">
-                Add
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setNewTagInputOpen(true)}
-              className="btn-pill btn-pill-sm text-[11px]"
-            >
-              <Plus size={10} />
-              <span>Tag</span>
-            </button>
-          )}
-
-          {/* Quick AI Action Pills */}
-          <div className="ml-auto hidden md:flex items-center space-x-1.5">
-            <button
-              disabled={isAiProcessing}
-              onClick={() => handleAiAction('improve')}
-              className="btn-pill btn-pill-sm text-[11px] hover:border-black dark:hover:border-white"
-              title="Polish writing clarity and flow"
-            >
-              <Sparkles size={11} />
-              <span>{isAiProcessing ? 'Thinking...' : 'Polish'}</span>
-            </button>
-            <button
-              disabled={isAiProcessing}
-              onClick={() => handleAiAction('summarize')}
-              className="btn-pill btn-pill-sm text-[11px]"
-              title="Summarize key points"
-            >
-              Summarize
-            </button>
-            <button
-              disabled={isAiProcessing}
-              onClick={() => handleAiAction('tasks')}
-              className="btn-pill btn-pill-sm text-[11px]"
-              title="Extract tasks to checklists"
-            >
-              Tasks
-            </button>
-          </div>
-        </div>
-
-        {/* Editor Writing Surface */}
-        {editorMode === 'visual' && (
-          <div className="space-y-6 relative">
-            <textarea
-              ref={textareaRef}
-              value={content}
-              onChange={handleContentChange}
-              placeholder="Type '/' for commands, '[[' to link notes, or write in Markdown..."
-              className="w-full min-h-[420px] bg-transparent text-black dark:text-white font-sans text-[15px] leading-relaxed resize-none focus:outline-none placeholder:text-[#a3a3a3]"
-            />
-
-            {/* Live Rendered Preview Section */}
-            <div className="pt-6 border-t border-[#e5e5e5] dark:border-[#262626]">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#737373] dark:text-[#a3a3a3] mb-3">
-                Live Interactive View
-              </div>
-              <div className="p-6 rounded-2xl border border-[#e5e5e5] dark:border-[#262626] bg-[#fafafa] dark:bg-[#1a1a1a]">
-                {renderInteractiveMarkdown(content)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {editorMode === 'split' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 min-h-[500px] relative">
-            <textarea
-              ref={textareaRef}
-              value={content}
-              onChange={handleContentChange}
-              placeholder="Write Markdown..."
-              className="w-full h-full p-4 rounded-xl border border-[#e5e5e5] dark:border-[#262626] bg-transparent text-black dark:text-white font-mono text-xs leading-relaxed resize-none focus:outline-none"
-            />
-            <div className="p-4 rounded-xl border border-[#e5e5e5] dark:border-[#262626] bg-[#fafafa] dark:bg-[#1a1a1a] overflow-y-auto max-h-[650px]">
-              {renderInteractiveMarkdown(content)}
-            </div>
-          </div>
-        )}
-
-        {editorMode === 'read' && (
-          <div className="py-4 leading-relaxed">
-            {renderInteractiveMarkdown(content)}
-          </div>
-        )}
-
-        {/* Slash Command Popover Menu */}
-        {slashMenuOpen && (
-          <div className="absolute left-16 top-64 bg-white dark:bg-[#222222] border border-[#e5e5e5] dark:border-[#333] rounded-2xl shadow-xl p-2 w-64 z-50 animate-fade-in">
-            <div className="text-[10px] uppercase font-mono tracking-wider text-[#737373] dark:text-[#a3a3a3] px-2.5 py-1">
-              Insert Block
-            </div>
-            <div className="max-h-56 overflow-y-auto space-y-0.5">
-              {filteredSlashCommands.map((cmd) => {
-                const IconComponent = cmd.icon;
-                return (
-                  <button
-                    key={cmd.title}
-                    onClick={cmd.action}
-                    className="w-full flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-left hover:bg-[#f5f5f5] dark:hover:bg-[#2a2a2a] text-black dark:text-white transition-colors"
-                  >
-                    <IconComponent size={14} className="text-[#737373] flex-shrink-0" />
-                    <div className="truncate">
-                      <div className="font-medium text-xs truncate">{cmd.title}</div>
-                      <div className="text-[10px] text-[#737373] truncate">{cmd.desc}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Wikilink Auto-suggest Popover */}
-        {wikilinkMenuOpen && (
-          <div className="absolute left-20 top-72 bg-white dark:bg-[#222222] border border-[#e5e5e5] dark:border-[#333] rounded-2xl shadow-xl p-2 w-72 z-50 animate-fade-in">
-            <div className="text-[10px] uppercase font-mono tracking-wider text-[#737373] dark:text-[#a3a3a3] px-2.5 py-1">
-              Link to Note
-            </div>
-            <div className="max-h-56 overflow-y-auto space-y-0.5">
-              {filteredWikilinkPages.length > 0 ? (
-                filteredWikilinkPages.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      insertTextAtCursor(`${p.title}]]`, false);
-                    }}
-                    className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-[#f5f5f5] dark:hover:bg-[#2a2a2a] text-black dark:text-white transition-colors"
-                  >
-                    <span>{p.icon || '📄'}</span>
-                    <span className="font-medium text-xs truncate flex-1">{p.title}</span>
-                  </button>
-                ))
-              ) : (
-                <div className="px-2.5 py-2 text-xs text-[#737373]">
-                  No matching notes. Press Space or Esc.
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Linked Backlinks Section */}
-        {backlinks.length > 0 && (
-          <div className="mt-12 pt-6 border-t border-[#e5e5e5] dark:border-[#262626]">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#737373] dark:text-[#a3a3a3] mb-3">
-              Linked Backlinks ({backlinks.length})
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {backlinks.map((bl) => (
-                <div
-                  key={bl.id}
-                  onClick={() => onNavigateToPage(bl.title)}
-                  className="p-3.5 rounded-xl border border-[#e5e5e5] dark:border-[#262626] bg-[#fafafa] dark:bg-[#1a1a1a] hover:border-black dark:hover:border-white cursor-pointer transition-all group"
-                >
-                  <div className="flex items-center space-x-1.5 text-xs text-black dark:text-white font-medium group-hover:underline">
-                    <ArrowRight size={12} className="text-[#737373]" />
-                    <span>{bl.title}</span>
-                  </div>
-                  <div className="text-[11px] text-[#737373] dark:text-[#a3a3a3] mt-1 line-clamp-2">
-                    {bl.excerpt}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};

@@ -9,8 +9,11 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    port: 3001,
-    host: true,
+    port: 5173,
+    host: process.env.VITE_HOST || 'localhost',
+    proxy: {
+      '/api': 'http://127.0.0.1:3001',
+    },
     watch: {
       ignored: ['**/research/**', '**/node_modules/**', '**/.git/**'],
     },

@@ -5,6 +5,9 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     include: ['tests/**/*.{test,spec}.ts'],
-    exclude: ['research/**', 'node_modules/**', 'dist/**'],
+    exclude: ['tests/e2e/**', 'research/**', 'node_modules/**', 'dist/**', 'dist-server/**'],
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

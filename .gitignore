@@ -1,6 +1,12 @@
 # Mindora Workspace Ignore
 node_modules/
+data/
+test-results/
+playwright-report/
+blob-report/
 dist/
+dist-desktop/
+dist-server/
 dist-electron/
 dist-ssr/
 build/

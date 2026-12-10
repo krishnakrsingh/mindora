@@ -1,55 +1,30 @@
 import { describe, it, expect } from 'vitest';
-import { csvService } from '../src/services/csv';
-import { Database, DatabaseRecord } from '../src/types';
+import { inferCSVType, parseCSV, serializeCSV } from '../src/shared/csv';
 
-describe('CSVService Serializer & Parser', () => {
-  const mockDb: Database = {
-    id: 'db-1',
-    workspaceId: 'ws-1',
-    title: 'Sprint Backlog',
-    properties: [
-      { id: 'status', name: 'Status', type: 'status' },
-      { id: 'priority', name: 'Priority', type: 'select' },
-      { id: 'points', name: 'Story Points', type: 'number' },
-    ],
-    views: [],
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  };
-
-  const mockRecords: DatabaseRecord[] = [
-    {
-      id: 'rec-1',
-      databaseId: 'db-1',
-      title: 'Auth Flow, OAuth2',
-      properties: { status: 'Done', priority: 'High', points: 5 },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    },
-    {
-      id: 'rec-2',
-      databaseId: 'db-1',
-      title: 'Database Rollups',
-      properties: { status: 'In Progress', priority: 'Medium', points: 8 },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    },
-  ];
-
-  it('exports database records to valid CSV with escaped commas', () => {
-    const csv = csvService.exportDatabase(mockDb, mockRecords);
-    expect(csv).toContain('Title,Status,Priority,Story Points');
-    expect(csv).toContain('"Auth Flow, OAuth2",Done,High,5');
-    expect(csv).toContain('Database Rollups,In Progress,Medium,8');
+describe('CSV RFC-4180 subset', () => {
+  it('parses quoted fields, embedded commas, newlines, CRLF, and escaped quotes', () => {
+    const raw = 'Title,Notes,Score\r\nTask 1,"Hello, world",10\r\n"Task 2","Line one\nLine two",20\r\n"Task ""quoted""",ok,30';
+    const parsed = parseCSV(raw);
+    expect(parsed.headers).toEqual(['Title', 'Notes', 'Score']);
+    expect(parsed.rows).toHaveLength(3);
+    expect(parsed.rows[1].Notes).toBe('Line one\nLine two');
+    expect(parsed.rows[2].Title).toBe('Task "quoted"');
   });
-
-  it('correctly parses raw CSV string into rows and headers', () => {
-    const raw = 'Title,Status,Score\r\nTask 1,Done,10\r\n"Task 2, Special",Pending,20';
-    const parsed = csvService.parseCSV(raw);
-    expect(parsed.headers).toEqual(['Title', 'Status', 'Score']);
-    expect(parsed.rows.length).toBe(2);
-    expect(parsed.rows[0].Title).toBe('Task 1');
-    expect(parsed.rows[1].Title).toBe('Task 2, Special');
-    expect(parsed.rows[1].Score).toBe('20');
+  it('reports unterminated quotes and duplicate headers without crashing', () => {
+    const parsed = parseCSV('A,A\n1,2\n"unterminated');
+    expect(parsed.headers).toEqual(['A', 'A 2']);
+    expect(parsed.errors.length).toBeGreaterThan(0);
+  });
+  it('round-trips special content and guards formula injection', () => {
+    const text = serializeCSV(['Title', 'Value'], [{ Title: '=SUM(A1)', Value: 'has "quotes", comma' }]);
+    expect(text).toContain("'=SUM(A1)");
+    const parsed = parseCSV(text);
+    expect(parsed.rows[0].Value).toBe('has "quotes", comma');
+  });
+  it('infers column types conservatively', () => {
+    expect(inferCSVType(['1', '2.5', '-3'])).toBe('number');
+    expect(inferCSVType(['true', 'false'])).toBe('checkbox');
+    expect(inferCSVType(['a@example.com', 'b@example.com'])).toBe('email');
+    expect(inferCSVType(['hello', 'world'])).toBe('text');
   });
 });

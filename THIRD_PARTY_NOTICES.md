@@ -1,5 +1,11 @@
 # Third-Party Notices & Attribution Inventory
 
+> **Historical provenance note (v2 rehaul):** This inventory documents the
+> original prototype's upstream research and is retained for attribution. The
+> current Mindora implementation does not vendor those repositories; its
+> runtime dependencies are installed from npm under their own licenses.
+> See `docs/archive/README.md`.
+
 Mindora incorporates open-source software and architectural concepts subject to permissive open-source licenses. This document inventories all upstream components, their licenses, origins, and copyright notices.
 
 ---

@@ -1,20 +1,7 @@
-import React, { useMemo } from 'react';
-import { diagramService } from '../../services/diagram';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import DOMPurify from 'dompurify';
 
-interface MermaidRendererProps {
-  code: string;
-  isDark?: boolean;
-}
+let mermaidPromise:Promise<typeof import('mermaid')>|undefined;
+async function getMermaid(){ if(!mermaidPromise) mermaidPromise=import('mermaid').then((mod)=>{const mermaid=mod.default;mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:document.documentElement.classList.contains('dark')?'dark':'default',fontFamily:'Inter, system-ui, sans-serif'});return mod;});return mermaidPromise; }
 
-export const MermaidRenderer: React.FC<MermaidRendererProps> = ({ code, isDark = true }) => {
-  const svgHtml = useMemo(() => {
-    return diagramService.renderToSVG(code, isDark);
-  }, [code, isDark]);
-
-  return (
-    <div
-      className="my-3 p-3 rounded-lg bg-zinc-900/50 border border-zinc-800 flex justify-center items-center overflow-x-auto shadow-inner"
-      dangerouslySetInnerHTML={{ __html: svgHtml }}
-    />
-  );
-};
+export const MermaidRenderer:React.FC<{code:string;isDark?:boolean}>=({code,isDark})=>{ const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');const [svg,setSvg]=useState('');const [error,setError]=useState('');const stableCode=useMemo(()=>code.trim(),[code]);useEffect(()=>{let cancelled=false;setError('');if(!stableCode){setSvg('');return;}void(async()=>{try{const {default:mermaid}=await getMermaid();mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:(isDark??document.documentElement.classList.contains('dark'))?'dark':'default'});const rendered=await mermaid.render(`mindora-${id}`,stableCode);const sanitized=DOMPurify.sanitize(rendered.svg,{USE_PROFILES:{svg:true,svgFilters:true},FORBID_TAGS:['script','iframe','object','embed','foreignObject'],FORBID_ATTR:['onload','onclick','onerror','onmouseover','onfocus','onblur']});if(!cancelled)setSvg(sanitized);}catch(renderError){if(!cancelled){setSvg('');setError(renderError instanceof Error?renderError.message:'Invalid Mermaid diagram');}}})();return()=>{cancelled=true;};},[stableCode,id,isDark]);return <div className="mermaid-card" role="img" aria-label="Rendered diagram">{error?<pre className="mermaid-error">{error}</pre>:svg?<div dangerouslySetInnerHTML={{__html:svg}} />:<span className="muted">Rendering diagram…</span>}</div>; };

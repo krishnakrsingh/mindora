@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mindora Architecture Concept</title>
+<style>
+  :root {
+    --paper:#f7f7f3; --surface:#ffffff; --soft:#f0f0ea; --ink:#1b1b18; --muted:#5f5f58; --faint:#70706a;
+    --line:#e2e2da; --line-strong:#cfcfc5; --accent:#2857d9; --accent-soft:#e9efff; --accent-ink:#1e46b8;
+    --success:#167a55; --warning:#9a5a00; --danger:#b42318; --shadow:0 18px 50px rgba(27,27,24,.12);
+  }
+  .dark {
+    --paper:#111110; --surface:#191918; --soft:#222220; --ink:#f2f2ed; --muted:#b5b5ae; --faint:#9d9d95;
+    --line:#30302c; --line-strong:#45453f; --accent:#7c9dff; --accent-soft:#202b4a; --accent-ink:#a8bcff;
+    --success:#64d6a8; --warning:#efb75e; --danger:#ff8a80; --shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; background:var(--paper); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  body { padding:24px; }
+  button,input,textarea,select { font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; background:none; }
+  .concept-header { max-width:1420px; margin:0 auto 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .concept-header h1 { font-size:18px; letter-spacing:-.02em; margin:0; }
+  .concept-header .note { color:var(--faint); font-size:12px; }
+  .concept-header .spacer { flex:1; }
+  .screen-tabs { display:flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:10px; background:var(--soft); flex-wrap:wrap; }
+  .screen-tabs button { padding:6px 11px; border-radius:7px; font-size:12px; color:var(--muted); }
+  .screen-tabs button.active { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .theme-toggle { border:1px solid var(--line); background:var(--surface); border-radius:8px; padding:6px 10px; font-size:12px; }
+  .frame { max-width:1420px; margin:0 auto; height:min(820px,calc(100vh - 120px)); min-height:620px; display:flex; flex-direction:column; border:1px solid var(--line-strong); border-radius:16px; overflow:hidden; background:var(--surface); box-shadow:var(--shadow); }
+  .app { display:grid; grid-template-columns:250px minmax(0,1fr) 250px; flex:1; min-height:0; }
+  .sidebar { background:var(--soft); border-right:1px solid var(--line); display:flex; flex-direction:column; min-width:0; }
+  .workspace { display:flex; align-items:center; gap:9px; padding:12px 12px 10px; border-bottom:1px solid var(--line); }
+  .mark { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background:var(--surface); border:1px solid var(--line); font-size:14px; }
+  .workspace strong { display:block; font-size:12px; }
+  .workspace small { display:block; font-size:10px; color:var(--faint); }
+  .workspace .chev { margin-left:auto; color:var(--faint); font-size:11px; }
+  .sidebar-search { margin:9px; border:1px solid var(--line); background:var(--surface); border-radius:7px; padding:6px 8px; font-size:11px; color:var(--faint); display:flex; align-items:center; gap:6px; }
+  .sidebar-search kbd { margin-left:auto; }
+  kbd { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; padding:1px 4px; border:1px solid var(--line); border-bottom-color:var(--line-strong); border-radius:4px; background:var(--soft); color:var(--muted); }
+  .new-button { margin:0 9px 8px; padding:7px 9px; text-align:left; border-radius:7px; color:var(--muted); font-size:12px; display:flex; align-items:center; gap:7px; }
+  .new-button:hover { background:var(--surface); color:var(--ink); }
+  .tree { overflow:auto; padding:3px 8px 10px; flex:1; }
+  .tree-item { display:flex; align-items:center; gap:7px; padding:5px 7px; border-radius:6px; color:var(--muted); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tree-item:hover { background:var(--surface); color:var(--ink); }
+  .tree-item.active { background:var(--surface); color:var(--ink); font-weight:600; box-shadow:inset 0 0 0 1px var(--line); }
+  .tree-item .ico { width:15px; text-align:center; color:var(--faint); }
+  .tree-item .meta { margin-left:auto; font-size:9.5px; color:var(--faint); }
+  .tree-group { margin-top:12px; padding:3px 7px; color:var(--faint); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
+  .tree-children { padding-left:12px; }
+  .sidebar-footer { border-top:1px solid var(--line); padding:8px; display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+  .sidebar-footer button { padding:5px; border-radius:5px; color:var(--muted); }
+  .sidebar-footer button:hover { background:var(--surface); color:var(--ink); }
+  .sidebar-footer .local { margin-left:auto; font-size:9.5px; color:var(--faint); }
+  .main { display:flex; flex-direction:column; min-width:0; background:var(--surface); }
+  .topbar { height:47px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; padding:0 13px; flex-shrink:0; }
+  .crumbs { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--faint); min-width:0; overflow:hidden; }
+  .crumbs strong { color:var(--ink); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .top-actions { margin-left:auto; display:flex; align-items:center; gap:4px; }
+  .icon-btn { width:29px; height:29px; display:grid; place-items:center; border-radius:6px; color:var(--muted); font-size:13px; }
+  .icon-btn:hover { background:var(--soft); color:var(--ink); }
+  .icon-btn.ai { border:1px solid var(--line); width:auto; padding:0 9px; gap:5px; font-size:11px; display:flex; }
+  .content { overflow:auto; flex:1; min-height:0; }
+  .screen { display:none; min-height:100%; }
+  .screen.active { display:block; }
+  .context { border-left:1px solid var(--line); background:var(--soft); padding:14px 12px; overflow:auto; font-size:11px; }
+  .context h3 { margin:0 0 7px; font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--faint); display:flex; align-items:center; gap:5px; }
+  .context section { margin-bottom:19px; }
+  .context nav a, .context .ctx-link { display:block; color:var(--muted); text-decoration:none; padding:4px 5px; border-radius:5px; font-size:11px; }
+  .context nav a:hover, .context .ctx-link:hover { background:var(--surface); color:var(--ink); }
+  .context dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:5px 9px; color:var(--faint); font-size:10.5px; }
+  .context dd { margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; }
+  .context .count { color:var(--faint); font-size:10px; margin-left:auto; }
+  .home { padding:44px clamp(20px,7vw,92px) 50px; max-width:850px; }
+  .eyebrow { color:var(--faint); font-size:10px; text-transform:uppercase; letter-spacing:.1em; font-weight:700; }
+  .home h2 { font-size:35px; letter-spacing:-.04em; margin:12px 0 5px; line-height:1.12; }
+  .home .sub { color:var(--muted); font-size:13px; margin:0 0 22px; }
+  .composer { border:1px solid var(--line-strong); background:var(--surface); border-radius:12px; padding:11px 13px; box-shadow:0 2px 8px rgba(0,0,0,.03); margin-bottom:30px; }
+  .composer .prompt { color:var(--faint); font-size:12.5px; padding:4px 1px 15px; }
+  .composer footer { display:flex; align-items:center; gap:4px; border-top:1px solid var(--line); padding-top:8px; }
+  .composer footer button { font-size:10.5px; padding:4px 7px; border-radius:999px; color:var(--muted); }
+  .composer footer button:hover { background:var(--soft); color:var(--ink); }
+  .composer footer button.active { background:var(--accent); color:#fff; }
+  .composer footer .plus { border:1px solid var(--line); width:22px; height:22px; border-radius:50%; display:grid; place-items:center; padding:0; }
+  .section-title { display:flex; align-items:center; gap:8px; margin:26px 0 8px; color:var(--faint); font-size:10px; text-transform:uppercase; letter-spacing:.09em; font-weight:700; }
+  .section-title .line { height:1px; flex:1; background:var(--line); }
+  .continue-list { display:grid; gap:1px; }
+  .continue-item { display:grid; grid-template-columns:25px minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:8px 5px; border-radius:6px; text-align:left; font-size:12px; }
+  .continue-item:hover { background:var(--soft); }
+  .continue-item .icon { width:25px; height:25px; display:grid; place-items:center; background:var(--soft); border:1px solid var(--line); border-radius:6px; font-size:12px; }
+  .continue-item strong { font-size:12px; font-weight:550; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .continue-item small { display:block; color:var(--faint); font-size:10px; margin-top:1px; }
+  .continue-item .arrow { color:var(--faint); font-size:12px; }
+  .activity { font-size:11.5px; }
+  .activity .day { color:var(--faint); font-size:10px; margin:9px 0 4px; }
+  .activity .event { display:flex; gap:8px; padding:4px 5px; color:var(--muted); border-radius:5px; }
+  .activity .event:hover { background:var(--soft); }
+  .activity time { color:var(--faint); font-size:10px; min-width:36px; font-variant-numeric:tabular-nums; }
+  .object { max-width:790px; margin:0 auto; padding:40px 28px 70px; }
+  .object-head .type { display:inline-flex; align-items:center; gap:5px; font-size:10px; color:var(--accent-ink); background:var(--accent-soft); border-radius:999px; padding:3px 8px; margin-bottom:9px; }
+  .object-head h2 { font-size:34px; line-height:1.15; letter-spacing:-.04em; margin:0 0 15px; }
+  .property-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-bottom:20px; }
+  .prop { display:inline-flex; align-items:center; gap:5px; padding:4px 7px; border-radius:5px; }
+  .prop:hover { background:var(--soft); }
+  .prop b { font-weight:600; color:var(--ink); }
+  .prop .dot { width:7px; height:7px; border-radius:50%; background:var(--accent); }
+  .prop.add { color:var(--faint); }
+  .editor { border-top:1px solid var(--line); padding-top:19px; font-size:13px; line-height:1.72; color:var(--ink); }
+  .editor h1 { font-size:25px; letter-spacing:-.03em; margin:10px 0 8px; }
+  .editor h2 { font-size:18px; letter-spacing:-.02em; margin:22px 0 7px; }
+  .editor p { margin:8px 0; }
+  .editor ul { padding-left:21px; }
+  .editor li { margin:4px 0; }
+  .editor .check { display:flex; gap:8px; align-items:flex-start; margin:5px 0; }
+  .editor .box { width:14px; height:14px; border:1px solid var(--line-strong); border-radius:3px; margin-top:4px; flex-shrink:0; }
+  .editor .box.done { background:var(--accent); border-color:var(--accent); color:#fff; font-size:9px; display:grid; place-items:center; }
+  .editor code { background:var(--soft); border-radius:4px; padding:1px 4px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+  .editor pre { background:#171717; color:#eee; border-radius:9px; padding:12px; overflow:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+  .relations { border-top:1px solid var(--line); margin-top:28px; padding-top:17px; }
+  .relations h3 { font-size:10px; text-transform:uppercase; letter-spacing:.09em; color:var(--faint); margin:0 0 9px; }
+  .relation-row { display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--muted); padding:4px 0; }
+  .relation-row b { color:var(--ink); font-weight:550; }
+  .relation-row .chip { font-size:10px; background:var(--soft); border:1px solid var(--line); border-radius:999px; padding:2px 6px; }
+  .appears { margin-top:21px; border-top:1px solid var(--line); padding-top:13px; color:var(--faint); font-size:10.5px; display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  .appears span { border:1px solid var(--line); border-radius:999px; padding:2px 6px; color:var(--muted); }
+  .collection { padding:23px 24px; }
+  .collection-head { display:flex; align-items:flex-start; gap:11px; margin-bottom:14px; }
+  .collection-head .big-icon { width:36px; height:36px; border-radius:9px; display:grid; place-items:center; background:var(--soft); border:1px solid var(--line); font-size:17px; }
+  .collection-head h2 { font-size:21px; letter-spacing:-.03em; margin:0; }
+  .collection-head p { color:var(--faint); font-size:11px; margin:3px 0 0; }
+  .collection-head .right { margin-left:auto; display:flex; gap:5px; }
+  .btn { border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:5px 8px; font-size:10.5px; color:var(--muted); }
+  .btn:hover { border-color:var(--line-strong); color:var(--ink); }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .dark .btn.primary { color:#111; }
+  .view-tabs { display:flex; gap:2px; align-items:center; padding:3px; border:1px solid var(--line); border-radius:8px; width:fit-content; max-width:100%; overflow:auto; margin-bottom:12px; background:var(--soft); }
+  .view-tabs button { padding:4px 9px; border-radius:5px; font-size:10.5px; color:var(--muted); white-space:nowrap; }
+  .view-tabs button.active { background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.07); }
+  .view-tabs .plus { color:var(--faint); }
+  .filterbar { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:12px; }
+  .filterbar .search { min-width:180px; flex:0 1 240px; border:1px solid var(--line); border-radius:6px; padding:4px 7px; display:flex; gap:5px; color:var(--faint); font-size:10.5px; background:var(--surface); }
+  .filterbar .search input { border:0; outline:0; background:transparent; width:100%; font-size:10.5px; color:var(--ink); }
+  .filterbar .chip { font-size:10px; border:1px solid var(--line); border-radius:999px; padding:3px 7px; color:var(--muted); background:var(--surface); }
+  .table { width:100%; border-collapse:collapse; font-size:10.8px; }
+  .table th { position:sticky; top:0; text-align:left; color:var(--faint); font-weight:600; font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); padding:7px 6px; background:var(--surface); }
+  .table td { border-bottom:1px solid var(--line); padding:7px 6px; color:var(--muted); }
+  .table tr:hover td { background:var(--soft); }
+  .table td:first-child { color:var(--ink); font-weight:550; }
+  .status { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:2px 6px; font-size:9.5px; background:var(--accent-soft); color:var(--accent-ink); }
+  .status.done { background:color-mix(in srgb,var(--success) 14%,transparent); color:var(--success); }
+  .status.planned { background:var(--soft); color:var(--faint); }
+  .table-footer { display:flex; justify-content:space-between; align-items:center; padding:9px 4px; color:var(--faint); font-size:10px; }
+  .graph-wrap { position:relative; height:100%; min-height:520px; background:var(--soft); overflow:hidden; }
+  .graph-bar { position:absolute; top:12px; left:12px; right:12px; display:flex; gap:5px; flex-wrap:wrap; z-index:3; }
+  .graph-bar .gsearch { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:4px 7px; font-size:10px; color:var(--faint); display:flex; align-items:center; gap:5px; min-width:150px; }
+  .graph-bar .gselect { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:4px 7px; font-size:10px; color:var(--muted); }
+  .graph-svg { width:100%; height:100%; min-height:520px; display:block; }
+  .graph-inspector { position:absolute; right:13px; top:52px; width:190px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:11px; box-shadow:0 6px 18px rgba(0,0,0,.05); font-size:11px; }
+  .graph-inspector h3 { margin:4px 0 5px; font-size:15px; }
+  .graph-inspector p { color:var(--faint); margin:4px 0; font-size:10px; }
+  .graph-inspector .meta { display:flex; gap:11px; color:var(--faint); font-size:9.5px; margin:7px 0; }
+  .graph-inspector .btn { width:100%; margin-top:7px; text-align:center; }
+  .graph-list { position:absolute; left:12px; bottom:12px; right:12px; max-height:80px; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:9.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
+  .canvas-wrap { position:relative; min-height:540px; height:100%; overflow:hidden; background-color:var(--soft); background-image:radial-gradient(var(--line-strong) 1px,transparent 1px); background-size:18px 18px; }
+  .canvas-bar { position:absolute; top:11px; left:11px; display:flex; gap:2px; background:var(--surface); border:1px solid var(--line); padding:4px; border-radius:8px; z-index:2; }
+  .canvas-bar button { width:27px; height:27px; border-radius:5px; color:var(--muted); font-size:11px; display:grid; place-items:center; }
+  .canvas-bar button:hover { background:var(--soft); color:var(--ink); }
+  .canvas-bar .sep { width:1px; background:var(--line); margin:4px 2px; }
+  .canvas-card { position:absolute; width:170px; background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:8px; box-shadow:0 3px 10px rgba(0,0,0,.05); font-size:10px; }
+  .canvas-card header { display:flex; align-items:center; gap:5px; border-bottom:1px solid var(--line); padding-bottom:5px; margin-bottom:6px; font-weight:600; font-size:10px; }
+  .canvas-card header span { margin-left:auto; color:var(--faint); font-weight:400; }
+  .canvas-card p { color:var(--faint); margin:0; line-height:1.45; }
+  .canvas-card.sticky { background:#fef3c7; border-color:#e8d28a; color:#5f4d14; }
+  .dark .canvas-card.sticky { background:#3a321b; border-color:#66572c; color:#efe0a8; }
+  .canvas-card.frame-card { width:310px; height:190px; background:transparent; border:1px dashed var(--line-strong); box-shadow:none; }
+  .canvas-card.frame-card header { border:0; color:var(--faint); font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+  .canvas-card .link-line { display:flex; align-items:center; gap:4px; color:var(--accent-ink); font-size:9px; margin-top:7px; }
+  .canvas-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .ai-panel { border-left:1px solid var(--line); background:var(--surface); display:flex; flex-direction:column; min-width:0; }
+  .ai-head { display:flex; align-items:center; gap:7px; padding:10px 10px; border-bottom:1px solid var(--line); }
+  .ai-head .spark { width:24px; height:24px; border-radius:7px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:12px; }
+  .ai-head strong { font-size:11px; display:block; }
+  .ai-head small { color:var(--faint); font-size:9px; display:block; }
+  .ai-head .close { margin-left:auto; color:var(--faint); }
+  .context-chips { display:flex; flex-wrap:wrap; gap:3px; padding:7px 9px; border-bottom:1px solid var(--line); }
+  .context-chips span { font-size:9px; border:1px solid var(--line); border-radius:999px; padding:2px 5px; color:var(--muted); background:var(--soft); }
+  .context-chips span.x::after { content:" ×"; color:var(--faint); }
+  .context-chips button { font-size:9px; color:var(--accent-ink); padding:2px 4px; }
+  .messages { flex:1; overflow:auto; padding:10px; font-size:10.5px; line-height:1.55; }
+  .msg { margin-bottom:13px; }
+  .msg .who { font-size:9px; color:var(--faint); margin-bottom:3px; display:flex; gap:5px; }
+  .msg.user .bubble { background:var(--accent); color:#fff; padding:7px 8px; border-radius:9px 9px 2px 9px; max-width:90%; margin-left:auto; }
+  .dark .msg.user .bubble { color:#111; }
+  .msg.assistant .bubble { background:var(--soft); border:1px solid var(--line); padding:7px 8px; border-radius:9px 9px 9px 2px; }
+  .cites { margin-top:6px; border-top:1px solid var(--line); padding-top:5px; display:flex; gap:3px; flex-wrap:wrap; }
+  .cites button { font-size:8.5px; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:999px; padding:2px 5px; }
+  .ai-input { border-top:1px solid var(--line); padding:8px; }
+  .ai-input .box { border:1px solid var(--line); border-radius:7px; padding:6px 7px; font-size:10px; color:var(--faint); display:flex; align-items:center; gap:5px; }
+  .ai-input .box .send { margin-left:auto; width:20px; height:20px; border-radius:5px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:10px; }
+  .ai-quick { display:flex; gap:3px; padding:0 8px 8px; flex-wrap:wrap; }
+  .ai-quick button { font-size:8.5px; border:1px solid var(--line); border-radius:999px; padding:2px 5px; color:var(--faint); }
+  .privacy { text-align:center; color:var(--faint); font-size:8.5px; padding:0 6px 7px; }
+  .peek-layout { display:grid; grid-template-columns:minmax(0,1fr) 390px; height:100%; min-height:520px; }
+  .peek-article { padding:22px 20px; overflow:auto; }
+  .peek-article h2 { font-size:20px; margin:0 0 8px; }
+  .peek-article p { font-size:11px; color:var(--muted); line-height:1.6; }
+  .peek-side { border-left:1px solid var(--line); background:var(--soft); overflow:auto; }
+  .peek-row { display:flex; gap:8px; align-items:center; padding:7px 6px; border-bottom:1px solid var(--line); font-size:10.5px; color:var(--muted); }
+  .peek-row b { color:var(--ink); font-weight:550; }
+  .peek-row .sp { margin-left:auto; color:var(--faint); font-size:9px; }
+  .empty-state { text-align:center; color:var(--faint); font-size:11px; padding:35px 12px; border:1px dashed var(--line); border-radius:9px; }
+  .mobile-note { display:none; }
+  @media (max-width:1050px) {
+    .app { grid-template-columns:230px minmax(0,1fr); }
+    .context { display:none; }
+    .ai-panel { grid-column:2; }
+    .peek-layout { grid-template-columns:minmax(0,1fr); }
+    .peek-side { border-left:0; border-top:1px solid var(--line); max-height:230px; }
+  }
+  @media (max-width:760px) {
+    body { padding:10px; }
+    .concept-header { margin-bottom:9px; }
+    .frame { height:calc(100vh - 100px); min-height:560px; border-radius:11px; }
+    .app { grid-template-columns:1fr; }
+    .sidebar { display:none; }
+    .context { display:none; }
+    .home { padding:27px 18px 40px; }
+    .home h2 { font-size:28px; }
+    .object { padding:25px 17px 50px; }
+    .object-head h2 { font-size:27px; }
+    .collection { padding:15px 13px; }
+    .collection-head h2 { font-size:18px; }
+    .view-tabs { width:100%; }
+    .ai-panel { display:none; }
+    .screen-tabs button { padding:5px 7px; font-size:10.5px; }
+    .concept-header .note { display:none; }
+    .graph-inspector { display:none; }
+    .graph-list { max-height:65px; }
+    .mobile-note { display:block; color:var(--faint); font-size:9.5px; padding:0 9px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="concept-header">
+  <h1>Mindora · Product Architecture Concept</h1>
+  <span class="note">Non-production design artifact · docs/mockups</span>
+  <div class="spacer"></div>
+  <div class="screen-tabs" role="tablist" aria-label="Concept screens">
+    <button data-screen="home" class="active">Home</button>
+    <button data-screen="object">Object</button>
+    <button data-screen="collection">Collection</button>
+    <button data-screen="graph">Graph</button>
+    <button data-screen="canvas">Canvas</button>
+    <button data-screen="ai">AI panel</button>
+    <button data-screen="peek">Side peek</button>
+  </div>
+  <button class="theme-toggle" id="themeToggle">◐ Toggle theme</button>
+</div>
+
+<div class="frame" id="frame">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="workspace">
+        <div class="mark">🧠</div>
+        <div><strong>Mindora</strong><small>Personal workspace</small></div>
+        <span class="chev">⌄</span>
+      </div>
+      <div class="sidebar-search">⌕ Search or command… <kbd>⌘K</kbd></div>
+      <button class="new-button">＋ New <span style="margin-left:auto;color:var(--faint)">⌄</span></button>
+      <div class="tree">
+        <div class="tree-item active"><span class="ico">▣</span> Home</div>
+        <div class="tree-item"><span class="ico">▤</span> Library</div>
+        <div class="tree-children">
+          <div class="tree-item"><span class="ico">◈</span> Projects <span class="meta">12</span></div>
+          <div class="tree-children">
+            <div class="tree-item"><span class="ico">●</span> Mindora v2</div>
+            <div class="tree-item"><span class="ico">●</span> Q4 planning</div>
+          </div>
+          <div class="tree-item"><span class="ico">◈</span> Notes <span class="meta">34</span></div>
+          <div class="tree-children">
+            <div class="tree-item"><span class="ico">●</span> Architecture thoughts</div>
+            <div class="tree-item"><span class="ico">●</span> Meeting 2026-12-10</div>
+          </div>
+          <div class="tree-item"><span class="ico">◈</span> Reading list <span class="meta">18</span></div>
+        </div>
+        <div class="tree-group">Pinned</div>
+        <div class="tree-item"><span class="ico">★</span> Mindora v2</div>
+        <div class="tree-item"><span class="ico">★</span> Projects · Board</div>
+        <div class="tree-group">Recent</div>
+        <div class="tree-item"><span class="ico">◷</span> Architecture thoughts</div>
+        <div class="tree-item"><span class="ico">◷</span> Q4 planning</div>
+      </div>
+      <div class="sidebar-footer"><button>⚙</button><span>Settings</span><span class="local">Local · Private</span></div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="crumbs"><span>Mindora</span><span>/</span><strong id="crumb">Home</strong></div>
+        <div class="top-actions">
+          <button class="icon-btn" title="Search">⌕</button>
+          <button class="icon-btn" title="New">＋</button>
+          <button class="icon-btn ai" title="Mindora AI">✧ AI</button>
+          <button class="icon-btn" title="More">⋯</button>
+        </div>
+      </div>
+      <div class="content">
+        <section class="screen active" data-content="home">
+          <div class="home">
+            <div class="eyebrow">🧠 Personal workspace</div>
+            <h2>What do you want to think through?</h2>
+            <p class="sub">Write, connect, arrange, or ask. Structure can come later.</p>
+            <div class="composer">
+              <div class="prompt">Write a note, ask AI, or paste a link…</div>
+              <footer><button class="plus">＋</button><button>Note</button><button class="active">Ask AI</button><button>New Project ⌄</button><span style="margin-left:auto;color:var(--faint);font-size:9.5px">⌘↵</span></footer>
+            </div>
+            <div class="section-title">Continue <span class="line"></span></div>
+            <div class="continue-list">
+              <button class="continue-item"><span class="icon">📄</span><span><strong>Architecture thoughts</strong><small>Page · edited 12m ago</small></span><span style="color:var(--faint);font-size:9.5px">Page</span><span class="arrow">→</span></button>
+              <button class="continue-item"><span class="icon">◈</span><span><strong>Projects · Board</strong><small>Collection view · 2h ago</small></span><span style="color:var(--faint);font-size:9.5px">View</span><span class="arrow">→</span></button>
+              <button class="continue-item"><span class="icon">🧠</span><span><strong>Mindora v2</strong><small>Project · yesterday</small></span><span style="color:var(--faint);font-size:9.5px">Project</span><span class="arrow">→</span></button>
+            </div>
+            <div class="section-title">Pinned <span class="line"></span></div>
+            <div class="continue-list">
+              <button class="continue-item"><span class="icon">★</span><span><strong>Mindora v2</strong><small>Project</small></span><span class="arrow">→</span></button>
+              <button class="continue-item"><span class="icon">★</span><span><strong>Projects · Board</strong><small>Collection view</small></span><span class="arrow">→</span></button>
+            </div>
+            <div class="section-title">Recent activity <span class="line"></span></div>
+            <div class="activity">
+              <div class="day">Today</div>
+              <div class="event"><time>14:20</time> Updated “Architecture thoughts”</div>
+              <div class="event"><time>13:05</time> Created task “Unify record and page identity”</div>
+              <div class="day">Yesterday</div>
+              <div class="event"><time>18:40</time> Canvas “Q4 planning” updated</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="object">
+          <div class="object">
+            <div class="object-head">
+              <span class="type">◈ Project</span>
+              <h2>Mindora v2</h2>
+              <div class="property-row">
+                <span class="prop"><span class="dot"></span> Status <b>In progress</b></span>
+                <span class="prop">Owner <b>Krish</b></span>
+                <span class="prop">Due <b>Dec 20</b></span>
+                <span class="prop">Tags <b>product, local-first</b></span>
+                <span class="prop add">＋ Add property</span>
+              </div>
+            </div>
+            <div class="editor">
+              <h1>Vision</h1>
+              <p>One object, many lenses. Mindora should let knowledge keep one identity while it is written, structured, connected, arranged, and questioned.</p>
+              <h2>Decisions</h2>
+              <div class="check"><span class="box done">✓</span><span>Unify page and record identity.</span></div>
+              <div class="check"><span class="box done">✓</span><span>Treat graph and canvas as views.</span></div>
+              <div class="check"><span class="box"></span><span>Migrate legacy canvases into hosted views.</span></div>
+              <h2>Storage model</h2>
+              <p>The canonical body is Markdown; structured metadata lives in SQLite.</p>
+              <pre><code>objects(id, type_id, title, body_md, revision)
+property_values(object_id, property_id, value_json)
+links(from_object_id, to_object_id, property_id)</code></pre>
+              <h2>Open questions</h2>
+              <ul><li>Should collection membership ever be manual, or always query-derived?</li><li>How much graph editing belongs in the graph view?</li></ul>
+            </div>
+            <div class="relations">
+              <h3>Relations</h3>
+              <div class="relation-row">Tasks <b>4</b> <span class="chip">Unify identity</span><span class="chip">Query compiler</span><span class="chip">Migration drill</span><span class="chip">Design shell</span></div>
+              <div class="relation-row">Sources <b>3</b> <span class="chip">Obsidian</span><span class="chip">Anytype</span><span class="chip">Tana</span></div>
+              <div class="relation-row">Owner <b>Krish</b></div>
+            </div>
+            <div class="appears">Appears in: <span>Projects · Table</span><span>Q4 board</span><span>Planning canvas</span><span>Workspace graph</span></div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="collection">
+          <div class="collection">
+            <div class="collection-head">
+              <div class="big-icon">◈</div>
+              <div><h2>Projects</h2><p>Collection · 12 objects · Project type</p></div>
+              <div class="right"><button class="btn primary">＋ New record</button><button class="btn">⋯</button></div>
+            </div>
+            <div class="view-tabs"><button class="active">Table</button><button>Board</button><button>Gallery</button><button>Calendar</button><button>Timeline</button><button>Graph</button><button>Canvas</button><button class="plus">＋</button></div>
+            <div class="filterbar"><span class="search">⌕ <input placeholder="Filter…" /></span><span class="chip">Status is not Done ×</span><span class="chip">Sort: Updated ↓</span><span class="chip">Group: Status</span><span class="chip">Properties</span></div>
+            <table class="table">
+              <thead><tr><th>Name</th><th>Status</th><th>Owner</th><th>Due</th><th>Updated</th></tr></thead>
+              <tbody>
+                <tr><td>Mindora v2</td><td><span class="status">In progress</span></td><td>Krish</td><td>Dec 20</td><td>2m ago</td></tr>
+                <tr><td>Q4 planning</td><td><span class="status planned">Planned</span></td><td>Krish</td><td>Jan 05</td><td>1h ago</td></tr>
+                <tr><td>Local-first reading group</td><td><span class="status done">Done</span></td><td>Krish</td><td>Dec 01</td><td>Yesterday</td></tr>
+                <tr><td>Architecture review</td><td><span class="status">In progress</span></td><td>Krish</td><td>Dec 12</td><td>Yesterday</td></tr>
+                <tr><td>Mobile shell polish</td><td><span class="status planned">Planned</span></td><td>Krish</td><td>Jan 10</td><td>2d ago</td></tr>
+              </tbody>
+            </table>
+            <div class="table-footer"><span>1–5 of 12</span><span>50 rows · ‹ ›</span></div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="graph">
+          <div class="graph-wrap">
+            <div class="graph-bar"><span class="gsearch">⌕ Search graph…</span><span class="gselect">All types</span><span class="gselect">All relations</span><span class="gselect">Depth 1</span><span class="gselect">☐ Local</span><span class="gselect" style="margin-left:auto">Recalculate</span></div>
+            <svg class="graph-svg" viewBox="0 0 760 520" role="img" aria-label="Concept graph">
+              <g stroke="var(--line-strong)" stroke-width="1">
+                <line x1="230" y1="220" x2="390" y2="160"/><line x1="230" y1="220" x2="390" y2="300"/><line x1="390" y1="160" x2="540" y2="210"/><line x1="390" y1="300" x2="540" y2="210"/><line x1="390" y1="160" x2="420" y2="390"/><line x1="540" y1="210" x2="610" y2="350"/><line x1="230" y1="220" x2="310" y2="390"/>
+              </g>
+              <g font-family="Inter,system-ui,sans-serif" font-size="10" text-anchor="middle">
+                <circle cx="230" cy="220" r="23" fill="#2857d9"/><text x="230" y="224" fill="#fff">Mindora</text>
+                <circle cx="390" cy="160" r="17" fill="#7c9dff"/><text x="390" y="164" fill="#111">Q4 plan</text>
+                <circle cx="390" cy="300" r="15" fill="#14b8a6"/><text x="390" y="304" fill="#111">Tasks</text>
+                <circle cx="540" cy="210" r="19" fill="#f59e0b"/><text x="540" y="214" fill="#111">#design</text>
+                <circle cx="420" cy="390" r="12" fill="#94a3b8"/><text x="420" y="394" fill="#111">Doc</text>
+                <circle cx="610" cy="350" r="14" fill="#8b5cf6"/><text x="610" y="354" fill="#fff">Canvas</text>
+                <circle cx="310" cy="390" r="11" fill="#10b981"/><text x="310" y="394" fill="#111">Source</text>
+              </g>
+            </svg>
+            <div class="graph-inspector"><span style="font-size:8.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em">Node inspector</span><h3>Mindora v2</h3><div class="meta"><span>● Project</span><span>8 connections</span></div><p>Product architecture, tasks, sources, and canvas references.</p><button class="btn primary">Open object</button></div>
+            <div class="graph-list"><span>Accessible list:</span><span>Mindora v2 · Project · 8</span><span>Q4 planning · Collection · 5</span><span>Tasks · Collection · 3</span><span>#design · Tag · 4</span></div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="canvas">
+          <div class="canvas-wrap">
+            <div class="canvas-bar"><button title="Card">□</button><button title="Text">T</button><button title="Frame">▦</button><button title="Link object">↗</button><button title="Image">▧</button><span class="sep"></span><button title="Connect">⌁</button><span class="sep"></span><button title="Undo">↶</button><button title="Redo">↷</button><button title="Snap">⌗</button></div>
+            <svg class="canvas-svg">
+              <path d="M 260 160 C 340 160, 340 250, 410 250" fill="none" stroke="#2857d9" stroke-width="1.4" marker-end="url(#arrow)" />
+              <path d="M 260 260 C 330 320, 330 330, 400 340" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" />
+              <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2857d9"/></marker></defs>
+            </svg>
+            <div class="canvas-card" style="left:65px;top:85px"><header>🧠 Mindora v2 <span>Project</span></header><p>Product architecture. One object, many lenses.</p><div class="link-line">↗ Open object</div></div>
+            <div class="canvas-card" style="left:410px;top:220px"><header>◈ Q4 planning <span>Collection</span></header><p>Quarterly roadmap and priority objects.</p><div class="link-line">↗ Open collection</div></div>
+            <div class="canvas-card sticky" style="left:400px;top:345px;width:150px"><header>Sticky note <span>view-only</span></header><p>Reconsider the sidebar hierarchy.</p></div>
+            <div class="canvas-card frame-card" style="left:35px;top:55px"><header>Frame · Planning</header></div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="ai">
+          <div class="object" style="max-width:600px">
+            <div class="object-head"><span class="type">◈ Project</span><h2>Mindora v2</h2><div class="property-row"><span class="prop"><span class="dot"></span> Status <b>In progress</b></span><span class="prop">Owner <b>Krish</b></span><span class="prop">Due <b>Dec 20</b></span></div></div>
+            <div class="editor"><h1>Vision</h1><p>One object, many lenses. The AI panel is open beside the work, with context visible.</p><h2>Decisions</h2><div class="check"><span class="box done">✓</span><span>Unify page and record identity.</span></div><div class="check"><span class="box"></span><span>Migrate canvases into views.</span></div></div>
+          </div>
+        </section>
+
+        <section class="screen" data-content="peek">
+          <div class="peek-layout">
+            <div class="peek-article"><div class="crumbs" style="margin-bottom:13px"><span>Projects</span><span>/</span><span>Table</span></div><h2>Projects</h2><p>Click a row to inspect it without leaving the collection. The object detail is the same component used as a full page.</p><table class="table" style="margin-top:16px"><thead><tr><th>Name</th><th>Status</th><th>Owner</th></tr></thead><tbody><tr><td>Mindora v2</td><td><span class="status">In progress</span></td><td>Krish</td></tr><tr><td>Q4 planning</td><td><span class="status planned">Planned</span></td><td>Krish</td></tr><tr><td>Architecture review</td><td><span class="status">In progress</span></td><td>Krish</td></tr></tbody></table></div>
+            <div class="peek-side"><div style="padding:12px 11px"><div style="display:flex;align-items:center;gap:7px;margin-bottom:7px"><strong style="font-size:15px">Mindora v2</strong><span style="margin-left:auto;color:var(--faint)">×</span></div><div class="property-row" style="margin-bottom:12px"><span class="prop">◈ <b>Project</b></span><span class="prop">Status <b>In progress</b></span></div><div class="editor" style="border-top:1px solid var(--line);padding-top:10px;font-size:11px"><h2 style="font-size:14px;margin-top:4px">Vision</h2><p>One object, many lenses.</p><h2 style="font-size:14px">Relations</h2></div><div class="peek-row"><b>Tasks</b><span class="sp">4</span></div><div class="peek-row"><b>Sources</b><span class="sp">3</span></div><div class="peek-row"><b>Appears in</b><span class="sp">4 views</span></div><button class="btn" style="width:100%;margin-top:9px">Open full page ↗</button></div></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="context">
+      <section><h3>Outline</h3><nav><a>Vision</a><a>Decisions</a><a>Storage model</a><a>Open questions</a></nav></section>
+      <section><h3>Backlinks <span class="count">3</span></h3><a class="ctx-link">Architecture thoughts</a><a class="ctx-link">Q4 planning</a><a class="ctx-link">Reading list · Local-first</a></section>
+      <section><h3>Page info</h3><dl><dt>Type</dt><dd>Project</dd><dt>Created</dt><dd>Nov 28, 2026</dd><dt>Updated</dt><dd>2 minutes ago</dd><dt>Revision</dt><dd>14</dd><dt>Parent</dt><dd>Library</dd></dl></section>
+      <section><h3>Appears in</h3><a class="ctx-link">Projects · Table</a><a class="ctx-link">Q4 board</a><a class="ctx-link">Planning canvas</a><a class="ctx-link">Workspace graph</a></section>
+      <section><h3>Related</h3><a class="ctx-link">Unify record and page identity</a><a class="ctx-link">Query compiler notes</a></section>
+    </aside>
+
+    <aside class="ai-panel" style="display:none" id="aiPanel">
+      <div class="ai-head"><div class="spark">✧</div><div><strong>Mindora AI</strong><small>Ollama · local</small></div><button class="close">×</button></div>
+      <div class="context-chips"><span class="x">Mindora v2</span><span class="x">Selection</span><button>＋ Add context</button></div>
+      <div class="messages">
+        <div class="msg user"><div class="who">You <span>14:21</span></div><div class="bubble">Summarize this project and find open tasks.</div></div>
+        <div class="msg assistant"><div class="who">Mindora <span>14:21</span></div><div class="bubble">Mindora v2 is a local-first knowledge workspace built around one object identity and multiple lenses. Three tasks remain: migrate legacy canvases, validate merge conflicts, and finalize the sidebar IA.</div><div class="cites"><button>[1] Mindora v2 · Decisions</button><button>[2] Task: Unify identity</button></div></div>
+      </div>
+      <div class="ai-quick"><button>Summarize</button><button>Find links</button><button>Extract tasks</button><button>Update properties…</button></div>
+      <div class="ai-input"><div class="box">Ask or instruct… <span class="send">➤</span></div></div>
+      <div class="privacy">Context is visible. Cloud provider indicated when used.</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const tabs = [...document.querySelectorAll('[data-screen]')];
+  const screens = [...document.querySelectorAll('[data-content]')];
+  const crumb = document.getElementById('crumb');
+  const labels = { home: 'Home', object: 'Mindora v2', collection: 'Projects', graph: 'Relations · Graph', canvas: 'Planning canvas', ai: 'Mindora v2', peek: 'Projects · Table' };
+  function show(name) {
+    tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.screen === name));
+    screens.forEach((screen) => screen.classList.toggle('active', screen.dataset.content === name));
+    crumb.textContent = labels[name] || 'Home';
+    document.getElementById('aiPanel').style.display = name === 'ai' ? 'flex' : 'none';
+    document.querySelector('.app').style.gridTemplateColumns = name === 'ai' ? '250px minmax(0,1fr) 250px 340px' : '';
+  }
+  tabs.forEach((tab) => tab.addEventListener('click', () => show(tab.dataset.screen)));
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    document.documentElement.classList.toggle('dark');
+    document.getElementById('frame').classList.toggle('dark');
+  });
+</script>
+</body>
+</html>

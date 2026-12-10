@@ -1,94 +1,77 @@
-# MINDORA BUILD LOG
+# Mindora Engineering Log
 
-## Phase 0: Workspace & Environment Inspection
-- **Timestamp**: 2026-11-10T00:51:00+05:30
-- **Host System**: Windows 11 / PowerShell 5.1 / Git 2.55.0.windows.3
-- **Runtimes Available**:
-  - Node.js: `v24.18.1`
-  - npm: `11.16.0`
-  - pnpm: `10.24.0`
-  - Python: `3.13.15`
-  - Available Disk Space: ~159.67 GB on `C:\`
-- **Initial Workspace State**: Initialized `.gitignore` to quarantine upstream clones and build outputs.
+## v2 Rehaul
 
-## Phase 1: Upstream Ingestion & Deep Audit
-- **Repositories Cloned (`--depth 1`)**:
-  - `affine` (toeverything/AFFiNE) - Success (10,273 files)
-  - `appflowy` (AppFlowy-IO/AppFlowy) - Success (4,597 files)
-  - `appflowy-web` (AppFlowy-IO/AppFlowy-Web) - Success
-  - `docmost` (docmost/docmost) - Success
-  - `folio` (evergreen-it-dev/folio) - Success
-  - `atomic` (kenforthewin/atomic) - Success
-  - `silverbullet` (silverbulletmd/silverbullet) - Success
-  - `notediscovery` (gamosoft/NoteDiscovery) - Success
-  - `siyuan` (siyuan-note/siyuan) - Success
-  - `logseq` (logseq/logseq) - Success
-- **Audit Reports Produced**:
-  - `THIRD_PARTY_LICENSES/` (FOLIO_LICENSE.txt, ATOMIC_LICENSE.txt, NOTEDISCOVERY_LICENSE.txt, SILVERBULLET_LICENSE.txt, AFFINE_BLOCKSUITE_LICENSE.txt)
-  - `THIRD_PARTY_NOTICES.md` (comprehensive attribution inventory)
-  - `docs/LICENSING_AUDIT.md` (licensing rules and AGPL quarantine)
-  - `docs/FEATURE_PROVENANCE.md` (subsystem origin and modification trail)
-  - `docs/UPSTREAM_AUDIT.md` (10-repo comparative scoring matrix)
+**Date:** 2026-12-10  
+**Runtime verified:** Node.js 26.14.0, Windows, Chrome
 
-## Phase 2: Foundation Selection & Architectural Specification
-- **Foundation Decisions**:
-  - Primary Application Shell & Editor Foundation: **Folio** (MIT License, modern React 19 + TypeScript + Vite + Tailwind shell, rich editor, Notion-style Bases, visual canvas).
-  - AI Intelligence Layer: **Atomic** (MIT License, multi-provider LLM abstraction, vector embeddings, chunking, hybrid search, grounded assistant).
-  - Graph & Portability: **NoteDiscovery** (MIT License, Obsidian vault compatibility, wikilink resolution, force-directed graph algorithms).
-- **Architecture Documents Produced**:
-  - `docs/FOUNDATION_DECISION.md`
-  - `docs/ARCHITECTURE.md`
-  - `docs/DATA_MODEL.md`
-  - `docs/AI_ARCHITECTURE.md`
+The previous build log is archived at `docs/archive/MINDORA_BUILD_LOG.md` and describes the original prototype, not the current application.
 
-## Phase 3 & 4: Mindora Application Implementation & Core Document Experience
-- **Application Core**:
-  - `src/types/index.ts`: Canonical data model contracts.
-  - `src/services/storage.ts`: Reactive persistence layer with workspace seed data, page hierarchies, database schemas, and canvas boards.
-  - `src/services/ai.ts`: Semantic chunking, lexical BM25 tokenization, vector cosine similarity, hybrid ranking, and multi-provider gateway.
-  - `src/services/graph.ts`: Real-time Wikilink extraction, degree centrality computation, backlink indexing, and local subgraph filtering.
-  - `src/components/layout/Sidebar.tsx`: Multi-workspace switcher, nested document tree, favorites, tags, and rapid view triggers.
-  - `src/components/layout/Header.tsx`: Breadcrumb navigation, view mode switcher, search trigger, dark/light toggle, and Mindora AI toggle.
-  - `src/components/editor/BlockEditor.tsx`: Rich block editor with slash commands (`/`), wikilinks (`[[...]]`), interactive checkboxes, callouts, code blocks, tables, math equations, and selection AI toolbar.
+### What changed
 
-## Phase 5: Knowledge Organization & Databases
-- `src/components/bases/BaseViewContainer.tsx`: Multi-view relational databases ("Bases") supporting Table, Kanban Board, List, and Gallery views with inline editing and custom properties.
-- `src/components/graph/KnowledgeGraphView.tsx`: Interactive force-directed canvas with physics simulation, degree-based node sizing, and neighborhood subgraphs.
-- `src/components/canvas/VisualCanvasView.tsx`: Infinite 2D visual knowledge whiteboard with draggable cards and SVG bezier connection arrows.
+- Replaced browser `localStorage` as canonical storage with SQLite (`node:sqlite`, WAL, foreign keys, transactions, migrations, indexes, revisions).
+- Replaced the custom textarea/line renderer with TipTap/ProseMirror plus Markdown round-tripping, math, tables, tasks, code highlighting, callouts, Mermaid, images, attachments, slash commands, drag handles, source/read modes, and version history.
+- Replaced `new Function` formula evaluation with a safe AST interpreter.
+- Rebuilt the database subsystem with typed properties, relations, rollups, persisted views, filters, sorts, grouping, calendar, timeline, pagination, column management, record inspector, and CSV preview/import.
+- Replaced the stale-closure canvas with React Flow/XYFlow, real handles, connections, edge editing, resizing, copy/paste, undo/redo, grouping, and batched persistence.
+- Replaced the canvas-based graph with Cytoscape, real entity relationships, filters, accessible list, live refresh, and persisted positions.
+- Replaced the fake AI fallback and MCP shell with real streaming provider adapters and an official SDK MCP stdio server sharing SQLite.
+- Rebuilt backup/restore, Obsidian import, Markdown vault export, attachments, search (FTS5), retrieval (BM25, optional embeddings, RRF), and UI.
+- Removed the historical hard-coded credential check; legacy secrets are scrubbed before migration and backup.
 
-## Phase 6: AI Intelligence Layer
-- `src/components/ai/AIAssistantPanel.tsx`: Contextual drawer with grounded workspace Q&A, verifiable clickable citations, diff preview, and model status.
-- `src/components/settings/SettingsModal.tsx`: Gateway for Google Gemini, Anthropic Claude, OpenAI, Ollama, and OpenRouter with offline hybrid fallback.
+### Verification (commands actually run)
 
-## Phase 7: Data Portability & Search
-- `src/components/search/CommandPalette.tsx`: Global `Cmd+K` quick switcher.
-- `src/components/import/VaultImportModal.tsx`: Obsidian Vault Markdown import and full JSON workspace bundle export.
+| Gate | Result |
+|---|---|
+| `npm run typecheck` (strict; unused checks enabled) | Pass |
+| `npm test` (Vitest) | 14 files, 66 tests passed |
+| `npm run build` (frontend + server + MCP bundles) | Pass |
+| Initial bundle budget | 306.7 KiB JS / 58.6 KiB CSS (budget 400/120) |
+| `npm run test:e2e` (Playwright, real Chrome) | 12 tests passed |
+| Lighthouse (home, production build) | Accessibility 1.0, Best Practices 1.0, SEO 1.0 |
+| `npm audit` | 0 vulnerabilities |
+| `node scripts/secret-scan.mjs` | Clean |
 
-## Phase 8: Verification & Hardening
-- **Automated Tests**:
-  - `tests/storage.test.ts`: 5 passing tests
-  - `tests/graph.test.ts`: 3 passing tests
-  - `tests/ai.test.ts`: 3 passing tests
-  - Total: 11 / 11 unit and integration tests passing in 807ms.
-- **Production Build**:
-  - `npm run build`: Success in 3.88s.
-  - Output bundle: `dist/index.html` (1.12 kB), `dist/assets/index-B6QUO4N5.css` (40.09 kB), `dist/assets/index-rcM525Jm.js` (340.62 kB).
+### Environment notes
 
-## Phase 9: Formulas, Rollups & MCP Agent Bridge
-- `src/services/formula.ts`: Sandboxed expression engine for Notion-style formulas (`prop()`, arithmetic, ternary conditionals, string/math functions).
-- `src/services/rollup.ts`: Aggregation engine for database columns (`sum`, `avg`, `min`, `max`, `count`, `count_unique`, `percent_checked`).
-- `src/services/mcp.ts`: Model Context Protocol tool bridge exposing `mindora_search_notes`, `mindora_read_note`, `mindora_create_note`, `mindora_update_note`, `mindora_query_database`, and `mindora_get_graph`.
-- `server/mcp-server.ts`: Standalone JSON-RPC 2.0 stdio server for external AI agents (Claude Code, Cursor, Antigravity).
+- `node:sqlite` is built into Node; the server requires Node 24+.
+- The production server binds to `127.0.0.1` by default.
+- AI tests use a local HTTP test double for the Ollama wire protocol; production code contains no fake provider responses.
+- E2E runs against `dist/` with a temporary data directory and installed Chrome.
 
-## Phase 10: Mermaid Architecture, Canvas Arrowheads & CSV Portability
-- `src/services/diagram.ts` & `src/components/diagrams/MermaidRenderer.tsx`: Zero-dependency SVG Mermaid renderer for flowcharts, sequence diagrams, and pie charts.
-- `src/services/csv.ts`: RFC-4180 compliant CSV parser and serializer with one-click database export.
-- `src/services/backup.ts`: Complete workspace snapshot creation with SHA-256 integrity verification.
-- `src/components/modals/ShortcutsModal.tsx`: Visual keyboard shortcut cheat sheet (`Cmd+/`).
-- `src/components/canvas/VisualCanvasView.tsx`: Directional bezier curve arrows with arrowhead markers and zoom percentage indicator.
-- `src/components/bases/BaseViewContainer.tsx`: Column footer summary calculations and toolbar CSV export button.
+### Known limitations
 
-## Verification Gate (Final):
-- **Vitest Suite**: 10 test files, 34 / 34 tests passing in 984ms.
-- **Vite Production Build**: 0 errors, 0 warnings.
-- **Clean Licensing**: 100% MIT. Zero AGPL contamination.
+See the limitations section in `README.md`. No feature is listed as complete unless it is implemented and covered by tests.
+
+---
+
+## V2 object-workspace rebuild (2026-12-10)
+
+Completed the object-centric rebuild on top of the verified v2 backend (object core, view service, migration, v3 backups, `/api/v2/*`, MCP object tools):
+
+- **Shell rewired** (`src/App.tsx`): one sidebar (workspace switcher, search entry, creation menu, Home, one Library tree with drag-and-drop, Pinned/Recent/Archive, one Settings), one topbar search/AI/backup/appearance/settings, contextual AI panel with `initialPrompt`, legacy browser migration retained.
+- **Routes**: `/object/:id` (document detail or collection workspace, `?view=`/`?peek=` in URL), `/view/:viewId`, `/search`, plus `/page`, `/database`, `/canvas`, `/graph` legacy redirects. `GET /api/v2/objects/:id` resolves titles and legacy IDs to the canonical object; the client normalizes the URL to the canonical ID.
+- **One `ObjectDetail`** for full pages, rows, search results, and side peeks; collections are objects with one view-tab system (table/board/list/gallery/calendar/timeline/graph/canvas) and per-view persisted layout.
+- **Styles** for the v2 shell/home/object/collection/peek layouts added to `src/styles/index.css` (responsive to mobile).
+- **Fixes found by tests**: `defaultTypeId` now ensures builtin types on fresh workspaces instead of throwing; MCP search returns canonical `citations` alongside `results`; MCP tests assert through the canonical object service; the legacy browser-migration endpoint re-runs the object migration so imported pages land in the Library.
+- **Verification**: `npm run typecheck` clean; **73 Vitest tests pass** (16 files, including new `tests/v2.invariants.test.ts` — multi-view identity, cross-view propagation, view/collection deletion safety, rename/link preservation, canvas layout independence); **14 Playwright E2E tests pass** rewritten for v2 workflows (capture, side peek, canvas connection, legacy redirects, migration); production build within budget (initial JS 318.5 KiB / CSS 77.2 KiB); `npm audit` 0 vulnerabilities; secret scan clean.
+- **Migration/rollback drill** on copied databases: seeded legacy data migrated with verification (`missingMappings/missingTargets/unresolvedLinks: 0`, unambiguous record→page merge recorded), second run reported `already-migrated`, and restoring the pre-v2 backup reproduced exact legacy counts (rollback path verified). Copy of the live `data/` database also migrated idempotently with a pre-migration backup.
+- **Production startup check**: built server on a fresh data dir answered `/api/health`, `/api/v2/bootstrap`, and the SPA shell (HTTP 200).
+- TanStack Query was **not** adopted this phase; URL-driven state plus targeted refetch/invalidation through `v2Api` is the documented pattern (see `docs/ARCHITECTURE.md`).
+
+---
+
+## Desktop distribution: Tauri 2 + bundled Node sidecar (2026-12-11)
+
+The existing V2 backend/frontend were packaged — not rewritten — as an installable desktop product:
+
+- **Tauri 2 shell** (`src-tauri/`): thin Rust host (window/menu lifecycle, single-instance, window-state, native dialogs, least-privilege capabilities — no shell/fs permissions for the renderer) supervising the backend as a managed child process. Rust unit tests cover the ready-handshake parser, HTTP status parsing, and token generation.
+- **Backend desktop mode** (`server/index.ts`): ephemeral loopback port, one structured `{"type":"ready","protocol":1,...}` stdout line after migrations, per-launch session token (env-passed, constant-time check, 401 without it), Tauri-origin CORS, attachment-media token exception, authenticated graceful-shutdown endpoint. Covered by `tests/desktop.test.ts` (real spawned server: ready line, 401/200, preflight, evil-origin 403, exit 0). Browser mode unchanged.
+- **Bundled runtime**: `scripts/prepare-node-runtime.mjs` downloads pinned Node **v24.24.0**, verifies SHA-256 against official `SHASUMS256.txt`, sanity-checks `node:sqlite`, installs `mindora-node-<triple>` for `bundle.externalBin`. `tsup.config.ts` now emits fully inlined single-file server+MCP bundles (`createRequire` banner for CJS deps) so the sidecar needs no `node_modules`.
+- **Frontend**: central client (`src/services/http.ts`) boots via the restricted `backend_connection` command in Tauri (in-memory token only), with the AI stream, vault downloads, and CSV export routed through it; attachment URLs convert display↔storage so Markdown stays portable. Settings gained a desktop section: copy MCP config, restart backend, import existing database (backup-first), open data folder. App shows a backend-down recovery banner.
+- **Data**: `%LOCALAPPDATA%\com.mindora.desktop\{database,attachments,backups,logs,recovery,configuration}` (local, non-roaming). First-run legacy-DB copy + Settings import; uninstall preserves data.
+- **Installer built and exercised for real**: `Mindora-Setup.exe` (NSIS, per-user, WebView2 downloadBootstrapper, 26.6 MiB) silently installed, launched from the install dir with **no** system Node involvement, window titled “Mindora”, sidecar child of the shell, backend ready on an ephemeral port, all capabilities intact (same embedded React build). Verified: graceful close with **no orphaned Node process**, uninstall → data intact → reinstall → relaunch restores workspace, single-instance enforcement, packaged MCP over stdio (19 tools, create/search with citations, object present in the desktop DB and persistent across relaunch).
+- **Performance measured** (reference machine): cold start — window 0.31 s, backend ready 0.73 s; idle CPU ≈0.3% of one core; idle memory — shell ≈6 MB + Node ≈32 MB private, WebView2 family ≈420 MB private (renderer ≈329 MB private/142 MB WS; total ≈460 MB private across 8 processes) — above the <250 MB private-bytes aim, dominated by Chromium renderer commit, reported without adjustment.
+- **Bugs found & fixed by testing the packaged artifact**: `\\?\`-prefixed entry paths made Node exit silently (paths normalized in the shell); stdin-EOF shutdown fired instantly under a null stdin (removed; HTTP shutdown is the graceful path).
+- **Cross-platform**: CI workflow (`.github/workflows/desktop.yml`) builds Windows x64/macOS ARM64+x64/Linux x64+ARM64 on native runners with per-target runtime preparation; only the Windows target was built and installed/tested in this environment — macOS/Linux are configured, not yet verified. No updater is configured (manual installer upgrades; data preserved by construction); no signing keys in the repo. Docs: `docs/DESKTOP_ARCHITECTURE.md`, `docs/DESKTOP_INSTALLATION.md`.
+

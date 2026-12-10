@@ -1,61 +1,66 @@
-# Mindora Relational Database Formulas & Rollups Guide
+# Formulas and Rollups
 
-Mindora Bases bring Notion-like relational database functionality into a local-first workspace.
+Mindora evaluates formulas with a **safe custom AST interpreter** in `src/shared/formula.ts`. It never uses `new Function`, `eval`, `with`, or dynamic property access.
 
-## 1. Property Types
+## Property references
 
-Mindora databases support the following property types:
-- `text`: Plain text strings
-- `number`: Floating-point and integer numbers
-- `select`: Single-choice tags with colored pills
-- `multi-select`: Multiple tag selections
-- `status`: Lifecycle statuses (`Not Started`, `In Progress`, `Completed`, `Blocked`)
-- `date`: ISO timestamp dates
-- `checkbox`: Boolean flags
-- `url`: External web hyperlinks
-- `email`: Email address links
-- `formula`: Sandboxed computed JavaScript expressions
-- `rollup`: Cross-record summary aggregations
-- `relation`: Bidirectional document links
-
----
-
-## 2. Formula Syntax & Built-ins
-
-Formulas in Mindora execute in a sandboxed, pure evaluation environment:
-
-### Accessing Properties
-```javascript
+```text
+prop("Price")
 prop("Status")
-prop("Story Points")
 prop("Title")
 ```
 
-### Supported Operators
+Only properties defined on the record are available. `prop("__proto__")`, `prop("constructor")`, and unknown identifiers are rejected.
+
+## Operators
+
 - Arithmetic: `+`, `-`, `*`, `/`, `%`
-- Comparison: `>`, `<`, `>=`, `<=`, `===`, `!==`
-- Ternary: `condition ? ifTrue : ifFalse`
+- Comparison: `==`, `===`, `!=`, `!==`, `>`, `>=`, `<`, `<=`
+- Boolean: `&&`, `||`, `!`, `and`, `or`, `not`
+- Conditional: `condition ? whenTrue : whenFalse`
+- Parentheses
 
-### Built-in Helper Functions
-- `concat(a, b, ...)`: Join multiple strings
-- `upper(str)`: Convert to UPPERCASE
-- `lower(str)`: Convert to lowercase
-- `length(val)`: Return string or array length
-- `round(num)`: Round to nearest integer
-- `abs(num)`: Absolute value
-- `if(condition, thenVal, elseVal)`: Conditional branch
+## Functions
 
-### Formula Examples
-- **Status Indicator**: `prop("Status") === "Completed" ? "✅ Done" : "⏳ Pending"`
-- **Story Point Velocity**: `prop("Story Points") * 1.5`
-- **Label Capitalization**: `upper(prop("Priority")) + " - " + prop("Title")`
+`if`, `concat`, `upper`, `lower`, `length`, `round`, `abs`, `min`, `max`, `sqrt`, `pow`, `coalesce`, `contains`, `startswith`, `endswith`, `replace`, `empty`.
 
----
+Unknown functions are rejected.
 
-## 3. Column Rollups & Summary Footers
+## Examples
 
-The bottom footer of every Table view automatically computes real-time aggregates:
-- **Numbers**: Computes `Sum` and `Average`
-- **Checkboxes**: Computes `Percent Checked (%)`
-- **Select & Status**: Computes `Unique Count`
-- **General Fields**: Computes `Total Filled Count`
+```text
+prop("Status") == "Completed" ? "✅ Done" : "⏳ Pending"
+prop("Price") * prop("Quantity")
+upper(prop("Title")) + " [" + prop("Status") + "]"
+round(sqrt(prop("Points")), 1)
+```
+
+Invalid formulas display `Err: message` in the cell instead of breaking the database.
+
+## Rollups
+
+A rollup aggregates values from records reached through a relation property.
+
+Configuration:
+
+- Relation property.
+- Target property (or Title).
+- Aggregation:
+  - `count`
+  - `count_unique`
+  - `count_checked` / `count_unchecked`
+  - `sum`, `avg`, `min`, `max`
+  - `percent_checked`
+  - `earliest`, `latest` (dates)
+
+Rollups are computed on read from current related records, so deleting or updating a related record updates the rollup immediately.
+
+## Creating them in the UI
+
+In a database view, use **Column**:
+
+- Formula: enter the expression.
+- Relation: choose the target database and whether multiple records are allowed.
+- Rollup: choose a relation, target property, and aggregation.
+
+The **Manage** panel edits property names, options, visibility, and order. Record inspector cells edit values with type validation.

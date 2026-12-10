@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "Mindora desktop — least-privilege capabilities for the main window. No shell execution, no filesystem access; the renderer may only invoke the app's own commands plus native file dialogs and window-state persistence.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-message",
+    "window-state:default"
+  ]
+}
