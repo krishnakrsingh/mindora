@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe"><img alt="Download Mindora for Windows" src="https://img.shields.io/badge/Download-Windows%20installer%20(27.9%20MB)-2857d9?style=for-the-badge"></a>
+</p>
+
+<p align="center">
   <strong>A local-first, AI-native knowledge workspace.</strong><br>
   Write it once in Markdown. See it as a page, a table row, a graph node, and a canvas card — always the same object.
 </p>
