@@ -10,7 +10,7 @@
 <p align="center">
   <a href="#quick-start"><img alt="Quick start" src="https://img.shields.io/badge/Quick%20start-2857d9?style=for-the-badge"></a>
   <a href="#desktop-application"><img alt="Desktop app" src="https://img.shields.io/badge/Desktop%20app-Tauri%202-4f46e5?style=for-the-badge"></a>
-  <a href="docs/mockups/mindora-concept.html"><img alt="Interactive concept" src="https://img.shields.io/badge/Interactive%20concept-play%20the%20mockup-167a55?style=for-the-badge"></a>
+  <a href="https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html"><img alt="Interactive concept" src="https://img.shields.io/badge/Interactive%20concept-play%20the%20mockup-167a55?style=for-the-badge"></a>
   <img alt="Node 24" src="https://img.shields.io/badge/Node-24%20LTS-339933?style=for-the-badge">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-local--first-003b57?style=for-the-badge">
 </p>
@@ -56,7 +56,7 @@
 
 ### 🎮 Play with the interactive concept
 
-The pre-build design concept — **Home, Object, Collection, Graph, Canvas, AI panel, and Side peek** as switchable, clickable screens — lives at [`docs/mockups/mindora-concept.html`](docs/mockups/mindora-concept.html). Download the file and open it in any browser: tabs switch screens, the theme toggle flips light/dark, and the side-peek demo opens from the collection. No server needed.
+The pre-build design concept — **Home, Object, Collection, Graph, Canvas, AI panel, and Side peek** as switchable, clickable screens — is playable live at **[krishnakrsingh.github.io/mindora/mockups/mindora-concept.html](https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html)** (source: [`docs/mockups/mindora-concept.html`](docs/mockups/mindora-concept.html), also runnable offline by opening the file in any browser). Tabs switch screens, the theme toggle flips light/dark, and the side-peek demo opens from the collection. No server needed.
 
 > The shipped app (screenshots above) implements that concept for real: same editorial shell, same one-object model, now with the full editor, databases, graph, canvas, AI, and MCP behind it.
 
