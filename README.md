@@ -1,80 +1,180 @@
-<p align="center">
-  <img src="docs/assets/readme/hero.svg" alt="Mindora — one object, many lenses" width="100%">
-</p>
+# Mindora
 
-<p align="center">
-  <a href="https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe"><img alt="Download Mindora for Windows" src="https://img.shields.io/badge/Download-Windows%20installer%20(27.9%20MB)-2857d9?style=for-the-badge"></a>
-</p>
+**A local-first, object-centric knowledge workspace.**
 
-<p align="center">
-  <strong>A local-first, AI-native knowledge workspace.</strong><br>
-  Write it once in Markdown. See it as a page, a table row, a graph node, and a canvas card — always the same object.
-</p>
+Mindora is a note-taking and knowledge-management application with one organizing idea: **every note, record, collection, and canvas is the same kind of thing — an object with one identity — seen through different lenses.** There is no separate "page app" and "database app" whose data drifts apart. You write a document, and that same object can later appear as a row in a table, a card on a board, a node in a graph, or a card on a canvas, without ever being copied.
 
-<p align="center">
-  <a href="#quick-start"><img alt="Quick start" src="https://img.shields.io/badge/Quick%20start-2857d9?style=for-the-badge"></a>
-  <a href="#desktop-application"><img alt="Desktop app" src="https://img.shields.io/badge/Desktop%20app-Tauri%202-4f46e5?style=for-the-badge"></a>
-  <a href="https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html"><img alt="Interactive concept" src="https://img.shields.io/badge/Interactive%20concept-play%20the%20mockup-167a55?style=for-the-badge"></a>
-  <img alt="Node 24" src="https://img.shields.io/badge/Node-24%20LTS-339933?style=for-the-badge">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-local--first-003b57?style=for-the-badge">
-</p>
+Everything lives on your own machine in a local SQLite database. There is no account, no cloud requirement, and no subscription. Mindora runs as a desktop application (Windows installer; macOS/Linux builds in CI) or in a browser against a local server — in both cases the data, the object model, and the features are identical.
+
+- **Download for Windows:** [Mindora-Setup.exe](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe) (v2.0.0, no Node.js installation required — see [Desktop application](#desktop-application))
+- **Interactive design concept:** [krishnakrsingh.github.io/mindora/mockups/mindora-concept.html](https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html) (source in `docs/mockups/`)
 
 ---
 
-### 🎬 Watch it work
+## What Mindora is
 
-<p align="center">
-  <img src="docs/assets/readme/demo.gif" alt="Mindora demo: editing a document, then opening a collection record in the side peek" width="860">
-</p>
+Most tools force a choice up front: is this a document, a database row, or a card on a board? Mindora removes that choice.
 
-<p align="center"><em>Edit live in Markdown with autosave — then open the very same object from a collection table, in place.</em></p>
+- **One object, one identity.** Each object has a title, an optional Markdown body, optional typed properties (status, dates, relations, numbers…), tags, and a place in the library hierarchy. Identity is stable: renaming, moving, or showing the object in ten views never duplicates it.
+- **Document-first.** Writing is the default. A quick note needs no understanding of types or properties; structure is added later, only if useful.
+- **Lenses, not silos.** A *collection* is itself an object that hosts *views* — table, board, list, gallery, calendar, timeline, graph, canvas — over objects of a chosen type. Deleting a view or a collection never deletes the objects in it.
+- **Links are canonical.** Wikilinks, embeds, and typed relations all live in one link model derived from the Markdown body, so backlinks, the graph, and relation properties always agree.
+- **Local-first.** SQLite (WAL mode) is the source of truth. Markdown is the portable body format; backups, vault export, and Obsidian import/export keep you in control of your data.
 
-### 🖼️ Tour
+The result is an environment for capturing, writing, organizing, connecting, and resuming work — whether the material is meeting notes, a research library, a project tracker, or a personal knowledge graph.
 
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Home — capture without friction</strong><br>
-      <img src="docs/assets/readme/home.png" alt="Mindora home with quick capture, library tree, and recent objects">
-    </td>
-    <td width="50%">
-      <strong>Object — one reusable detail everywhere</strong><br>
-      <img src="docs/assets/readme/object.png" alt="Object detail with properties, editor, outline, and backlinks">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>Collection + side peek — every lens, one identity</strong><br>
-      <img src="docs/assets/readme/collection-peek.png" alt="Collection table with the shared object detail open as a side peek">
-    </td>
-    <td width="50%">
-      <strong>Graph — real canonical links</strong><br>
-      <img src="docs/assets/readme/graph.png" alt="Workspace graph of objects, tags, and canonical links">
-    </td>
-  </tr>
-</table>
+### A typical day with Mindora
 
-<p align="center">
-  <img src="docs/assets/readme/mobile-home.png" alt="Mindora home on a phone" width="300">
-</p>
+1. **Capture** a thought from Home as a note — title and body, nothing else required.
+2. **Write** it properly in the rich editor (or pure Markdown source mode); it autosaves with visible save states and drafts survive crashes.
+3. **Connect** it with `[[wikilinks]]` to related notes; backlinks appear automatically.
+4. **Structure** it when it outgrows a simple note: give its type properties (owner, status, due date) and put it in a collection.
+5. **See** the same object in a board grouped by status, a calendar by due date, the graph next to its neighbors, or pinned on a canvas during planning — edits anywhere are edits everywhere, because it is one object.
+6. **Find** anything again via search (titles, bodies, properties, tags), the library tree, pinned/recent, or ⌘K.
+7. **Ask** the AI panel about your workspace with cited answers, or let an MCP client work on the same database.
+8. **Back up** the whole workspace to a checksummed file, or export a Markdown vault, whenever you like.
 
-### 🎮 Play with the interactive concept
-
-The pre-build design concept — **Home, Object, Collection, Graph, Canvas, AI panel, and Side peek** as switchable, clickable screens — is playable live at **[krishnakrsingh.github.io/mindora/mockups/mindora-concept.html](https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html)** (source: [`docs/mockups/mindora-concept.html`](docs/mockups/mindora-concept.html), also runnable offline by opening the file in any browser). Tabs switch screens, the theme toggle flips light/dark, and the side-peek demo opens from the collection. No server needed.
-
-> The shipped app (screenshots above) implements that concept for real: same editorial shell, same one-object model, now with the full editor, databases, graph, canvas, AI, and MCP behind it.
+```mermaid
+flowchart TD
+    A[Capture<br/>Home quick-capture or new note] --> B[Write<br/>rich editor / Markdown / read mode]
+    B --> C[Link<br/>wikilinks, tags, backlinks]
+    C --> D{Needs structure?}
+    D -- No --> E[Find again<br/>Library tree · Recent · Search ⌘K]
+    D -- Yes --> F[Add type properties<br/>status, dates, relations]
+    F --> G[Place in a collection]
+    G --> H[View through lenses<br/>Table · Board · Calendar · Graph · Canvas]
+    H --> E
+    E --> I{Need synthesis?}
+    I -- Summarize / ask --> J[AI panel with citations]
+    I -- Automate --> K[MCP tools on the same database]
+    J --> B
+    K --> B
+    B --> L[Back up<br/>checksummed backup · Markdown vault]
+```
 
 ---
 
-**A local-first, AI-native knowledge workspace.**
+## Features
 
-Mindora is an **object-centric, document-first, local-first knowledge workspace**: one object has one identity and many representations (“ONE OBJECT. MANY LENSES”). Pages, records, collections, and canvas boards are lenses over objects — a collection is itself an object hosting views (table, board, graph, canvas…), and deleting a view or collection never deletes member objects. Your workspace lives in a local SQLite database; the application server binds to loopback by default.
+### Documents and writing
 
-This README describes the **current implementation**, not aspirations. Features listed as limitations are genuinely not implemented.
+- TipTap/ProseMirror editor with Markdown as the canonical stored format; write, Markdown-source, and read modes.
+- Headings, lists, task lists, tables, code blocks, callouts, blockquotes, links, images and file attachments, inline/block KaTeX math, and Mermaid diagrams.
+- Slash commands, formatting and selection toolbars, drag-handle block reordering, undo/redo.
+- Wikilinks (`[[Page]]`, `[[Page|Alias]]`, `[[Page#Heading]]`) that stay clickable in every mode; backlinks derived from canonical link records.
+- Autosave with explicit states (`Saving`, `Saved`, `Unsaved`, `Conflict detected`, `Save failed`) and local recovery drafts, so a failed save never loses text.
+- Version history with diff comparison and transactional restore.
+- Manual tags plus hashtags extracted from content; nested library hierarchy with rename, move (including drag-and-drop), duplicate, pin, archive/restore, and delete.
+
+### Collections, types, and databases
+
+- Types (Page, Task, Project, Person, Collection, plus your own) define properties: text, number, checkbox, select/multi-select, status, date, URL, email, phone, file, relation, formula, and rollup.
+- A safe formula engine (custom AST parser — no `eval`, allowlisted functions, `prop("Name")` access) and relation rollups (`count`, `sum`, `avg`, `min`, `max`, `count_checked`, `count_unique`, `percent_checked`, `earliest`, `latest`, …).
+- One view-tab system per collection: **table, board, list, gallery, calendar, timeline, graph, canvas** — each with its own filters, sorts, grouping, visible columns, and persisted layout. Layout belongs to the view, never to the object.
+- Table editing with pagination, inline cells, bulk duplicate/delete; board drag-and-drop by status; CSV export/import with preview, type mapping, and formula-injection protection.
+- Opening any row — from a table, search result, graph node, or canvas card — opens the same `ObjectDetail` (full page or side peek) with properties, body, relations, backlinks, and “Appears in” views.
+
+### Graph and canvas
+
+- Cytoscape graph over objects, tags, hierarchy, wikilinks, and relations — with search, type/tag filters, local-neighborhood depth, and an accessible entity list. Positions persist per graph view.
+- React Flow canvas with cards, sticky notes, images, and live object references; real handle-to-handle connections (visual-only edges, distinct from canonical links), grouping, minimap, snapping, and undo/redo. Canvas layout is per-view state.
+
+![Mindora object detail: properties, editor, outline, and backlinks](docs/assets/readme/object.png)
+
+### Search and navigation
+
+- One shell: workspace switcher, ⌘K command palette, one creation menu, Home, a single Library tree, Pinned, Recent, Archive, and one Settings entry. Graph, canvas, tags, and AI conversations are lenses and panels — not separate destinations.
+- Full-text search across titles, bodies, property values, and tags (FTS5/BM25), with recent searches, tag filtering, and type filtering.
+
+### AI
+
+- Provider-neutral adapters for **Ollama (local), OpenAI, Anthropic, Gemini, and OpenRouter**: streaming with cancellation, timeouts, usage tracking, and model listing.
+- Retrieval over your workspace: Markdown-aware chunks, BM25 lexical search, optional semantic embeddings, and reciprocal-rank fusion. Answers carry traceable citations (object, heading, excerpt, score). Retrieved text is treated as untrusted data, never as instructions.
+- Persistent conversations, inline transformations on selected text with diff preview, and honest errors — if no provider is reachable, Mindora says so and remains fully usable offline.
+- Credentials stay in server-session memory or environment variables; they are never written to backups, workspace files, or logs.
+
+### MCP
+
+- A real Model Context Protocol server (`@modelcontextprotocol/sdk`, stdio) sharing the same SQLite database and service layer as the app — 19 tools for search, read/create/update/delete, links, views, canvas items, graph, and workspace structure, with Zod validation, workspace scoping, partial-update semantics, and explicit confirmation for destructive operations.
+- Inside the desktop app, **Settings → Copy MCP config** generates a ready-to-paste client configuration that launches the packaged MCP server with the bundled runtime against the same database.
+
+### Data safety and portability
+
+- SQLite with foreign keys, WAL, transactions, optimistic revisions, and stable UUIDs.
+- Checksummed (SHA-256) complete backups with transactional, ID-remapping restore; Markdown vault ZIP export; Obsidian vault import; CSV import/export.
+- Non-destructive migrations with pre-migration backups and reconciliation reports: legacy IDs are preserved, ambiguous page/record identities are never silently merged, and rollback is “restore the pre-migration backup”.
 
 ---
 
-## Quick start
+## Technical architecture
+
+Mindora has exactly one backend implementation. The browser build and the desktop build run the **same** Express application and services; the desktop shell merely hosts them.
+
+```mermaid
+flowchart TB
+    subgraph Desktop["Desktop application (Tauri 2 shell)"]
+        SHELL[Rust shell<br/>window · menus · single-instance<br/>sidecar supervision]
+        WV[System WebView<br/>compiled React app]
+        SHELL --> WV
+    end
+
+    subgraph Frontend["React frontend (web + desktop)"]
+        UI[Shell · Home · Library<br/>ObjectDetail · Collections & views<br/>Editor · Graph · Canvas · AI panel]
+        CLIENT[Central API client<br/>token-attached fetch]
+        UI --> CLIENT
+    end
+
+    WV --> UI
+
+    subgraph Backend["Node backend (bundled runtime in desktop · local Node in dev)"]
+        API[Express API<br/>loopback · session token · validation]
+        SVC[Application services<br/>objects · types · views · links<br/>search · AI retrieval · backup]
+        MCP[MCP server · stdio<br/>same services]
+        API --> SVC
+        MCP --> SVC
+    end
+
+    CLIENT -- "HTTP on an ephemeral loopback port<br/>(desktop) or localhost:3001 (dev)" --> API
+    SHELL -- "spawns & supervises<br/>ready handshake · health check" --> Backend
+
+    SVC --> DB[(SQLite · WAL<br/>objects · links · views · revisions)]
+    SVC --> FILES[Attachments & backups<br/>data directory]
+    SVC -. "provider APIs (opt-in)" .-> AI[Ollama local / OpenAI / Anthropic<br/>Gemini / OpenRouter]
+    MCP -. "external MCP clients" .-> EXT[Claude Desktop · Cursor · agents]
+```
+
+Key invariants of the design:
+
+- **SQLite is the source of truth.** Derived data (wikilinks, tags, chunks, search indexes) is rebuilt from canonical records; the frontend never owns data.
+- **One service layer.** HTTP and MCP call the same object/view services, so a note created by an MCP client is immediately visible in the app (and vice versa).
+- **Views never own objects.** A view is a saved query plus per-view layout; deleting a view or a collection cannot delete member objects. Canvas edges are annotations; canonical relationships live in the link model.
+- **Desktop ≠ different backend.** In the desktop app the Rust shell starts the bundled Node runtime on an ephemeral loopback port with a per-launch session token (passed via environment, kept in memory by the renderer). Data lives in the OS local app-data directory (`%LOCALAPPDATA%\com.mindora.desktop` on Windows), and uninstalling leaves it intact. See [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md).
+
+Desktop launch sequence:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Shell as Tauri shell (Rust)
+    participant Node as Bundled Node backend
+    participant UI as React app (WebView)
+    User->>Shell: Launch Mindora
+    Shell->>Shell: Resolve local data dir · generate session token
+    Shell->>Node: Start sidecar (workspaces init + migrations)
+    Node-->>Shell: {"type":"ready","port": <ephemeral>}
+    Shell->>Node: GET /api/health (with token)
+    Shell-->>UI: backend_connection { baseUrl, sessionToken }
+    UI->>Node: API calls with token
+    User->>Shell: Close window
+    Shell->>Node: POST /api/desktop/shutdown
+    Node-->>Shell: Close HTTP + SQLite, exit
+```
+
+Further reading: [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Desktop architecture](docs/DESKTOP_ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Migration](docs/MIGRATION.md) · [AI architecture](docs/AI_ARCHITECTURE.md)
+
+---
+
+## Quick start (browser/development)
 
 Requirements: **Node.js 24 or newer** (Mindora uses the built-in `node:sqlite`).
 
@@ -83,9 +183,9 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the local API and Vite frontend together. Open the printed Vite URL (default `http://localhost:5173`). The API runs on port `3001`.
+`npm run dev` starts the local API and the Vite frontend together. Open the printed Vite URL (default `http://localhost:5173`); the API runs on port `3001`.
 
-### Production build
+Production build:
 
 ```bash
 npm run build
@@ -94,7 +194,7 @@ npm start
 
 `npm start` serves the built frontend and API at `http://127.0.0.1:3001` (or `PORT` when set).
 
-### Where data lives
+### Where data lives (browser/dev)
 
 - SQLite database: `data/mindora.sqlite` (WAL mode)
 - Attachments: `data/attachments/`
@@ -120,110 +220,17 @@ Set `MINDORA_DATA_DIR` to override the data directory, or `MINDORA_DB_PATH` for 
 
 ---
 
-## What is implemented
+## Desktop application
 
-### Object workspace
+Mindora ships as a Tauri 2 desktop app: a thin Rust shell (window, menus, single-instance, native dialogs) supervises the existing Express backend running on a bundled, pinned Node.js runtime (v24.24.0, checksum-verified — users never install Node). The backend binds an ephemeral loopback port, requires a per-launch session token, and stores data in the OS local app-data directory; uninstalling never deletes user data.
 
-- One shell: one workspace switcher, one search/command entry (⌘K), one creation menu, Home, a single Library tree (nested objects with expansion, drag-and-drop movement, pin/archive/delete), Pinned, Recent, Archive, and one Settings entry. Graph, Canvas, Tags, and AI Conversations are lenses/panels, not top-level destinations.
-- Canonical routes: `/object/:id` (document detail, or the collection workspace when the object is a collection, with `?view=` and `?peek=` side-peek state in the URL), `/view/:viewId` (standalone workspace views, including the default graph), `/search`, and legacy redirects `/page/…`, `/database/…`, `/canvas/…`, `/graph`.
-- One reusable `ObjectDetail` for full pages, database rows, search results, and side peeks anywhere an object is opened. Titles, legacy IDs, and wikilink targets all resolve to the one canonical object ID.
-- Collections are first-class objects with one view-tab system; graph and canvas are view kinds hosted by collections (or workspace-level views), with layout persisted per view — never on the object.
-- Every object has an optional Markdown body plus optional typed properties; simple notes never require understanding types.
-
-### Documents
-
-- TipTap/ProseMirror rich-text editor with Markdown as the canonical stored format.
-- Headings H1–H6, bold, italic, underline, strikethrough, inline code, code blocks with language selection, bulleted/numbered/nested lists, task lists, blockquotes, dividers, tables, links, images, file attachments, callouts, inline/block KaTeX equations, and Mermaid diagrams.
-- Slash commands at the cursor with keyboard navigation.
-- Formatting toolbar, selection toolbar, drag-handle block reordering, undo/redo.
-- Write, Markdown source, and Read modes.
-- Wikilinks (`[[Page]]`, `[[Page|Alias]]`, `[[Page#Heading]]`) stored as Markdown, clickable in the editor and reading view.
-- Backlinks derived from real link records.
-- Nested page hierarchy, breadcrumbs, drag-and-drop movement, rename, duplicate, archive/restore, delete.
-- Version history with diff comparison and transactional restore.
-- Revision-aware autosave with visible `Saving`, `Saved`, `Unsaved`, `Conflict detected`, `Save failed`, and `Recovering` states. Failed content is kept as a local recovery draft.
-- Manual tags plus Unicode hashtags extracted from document content (code fences, URLs, and wikilinks are excluded).
-
-### Databases
-
-- Typed properties: title, text, rich text, number, checkbox, select, multi-select, status, date, URL, email, phone, relation, formula, rollup.
-- Safe formula engine: custom AST parser, no `new Function`/`eval`, allowlisted functions, property access through `prop("Name")`, no globals or prototype access.
-- Relations between records with validation, optional bidirectional inverse synchronization, and relation-based rollups (`count`, `sum`, `avg`, `min`, `max`, `count_checked`, `count_unchecked`, `count_unique`, `percent_checked`, `earliest`, `latest`).
-- Persisted views: table, board, list, gallery, calendar, timeline.
-- Per-view filters, sorts, grouping, visible properties, property order, column widths, date property, and page size.
-- Board drag-and-drop grouped by the selected status/select property.
-- Table pagination, inline editing, row selection, bulk duplicate/delete.
-- Records are objects of the collection's subject type; opening a row shows the shared `ObjectDetail` (full page or side peek) with typed editing, relation picker, body, backlinks, and “Appears in” views.
-- CSV export and import with preview, inferred/explicit type mapping, duplicate strategy, embedded newlines/quoted fields, and spreadsheet formula-injection protection.
-
-### Graph
-
-- Cytoscape graph of pages, databases, records, canvases, tags, hierarchy, wikilinks, relations, and canvas references.
-- Zoom, pan, drag, selection, hover, search, type/tag filters, local neighborhood depth, active-page highlighting.
-- Stable layout with persisted positions.
-- Accessible entity list as a non-visual alternative.
-
-### Canvas
-
-- React Flow/XYFlow infinite canvas with pan, zoom, minimap, controls, grid, snapping, multi-select, grouping.
-- Node types: cards, sticky notes, text, images, page references, database/record references, diagrams, groups.
-- Real connections via node handles, directional markers, straight/bezier/smooth-step/step edges, editable labels, styles, and deletion.
-- Node resizing, movement, copy/paste, duplicate, delete, undo/redo, keyboard shortcuts.
-- Persistence batches completed gestures rather than every mousemove; viewport is restored.
-
-### AI
-
-- Provider-neutral server adapters for **Ollama, OpenAI, Anthropic, Gemini, and OpenRouter** with streaming, cancellation, timeouts, errors, retries where safe, token usage, and model listing.
-- Credentials stay in server session memory or provider environment variables. They are never stored in workspace JSON, backups, or logs. Keys are not placed in URL query strings.
-- Markdown-aware chunks, SQLite FTS5 BM25 lexical retrieval, optional semantic embeddings (Ollama/OpenAI/Gemini) with a persistent cached vector index, and Reciprocal Rank Fusion.
-- Prompt-injection separation: retrieved document text is labeled untrusted data, never system instructions.
-- Traceable citations containing page ID, title, chunk ID, heading, excerpt, and score.
-- Persistent conversations with list, rename, delete, message editing, regeneration, streaming, cancellation, provider/model metadata, and usage records.
-- Inline AI transformations on selected text with diff preview and accept-replace, insert, or reject.
-- Honest failure behavior: unavailable providers return an error. There is no fake AI fallback.
-
-### MCP
-
-- Real Model Context Protocol server built on `@modelcontextprotocol/sdk` with **stdio** transport.
-- Shares the same SQLite database and services as the application.
-- Tools for search, read/create/update/delete notes, list pages, backlinks, tags, graph, workspace structure, database queries, and record create/update.
-- Zod input validation, partial-update semantics, structured tool errors, destructive-action confirmation, workspace scoping, and idempotent create IDs.
-- Built executable: `dist-server/mcp-server.js` (`mindora-mcp` bin).
-
-### Data safety
-
-- SQLite schema with foreign keys, WAL, constraints, indexes, transactions, optimistic revisions, and stable UUIDs.
-- Verified legacy `mindora_v1_state` migration with preserved IDs, hierarchy, databases, records, canvases, conversations, checksum verification, and a scrubbed recovery copy.
-- Non-destructive v1→v2 object-model migration (`server/migrateV2.ts`): consistent pre-migration backup, fingerprint idempotency, every legacy ID preserved in `legacy_id_map`, page/record merged only when unambiguous (ambiguous cases kept as separate objects and reported in the reconciliation), verification before commit. Rollback = restore the pre-v2 backup; legacy tables and APIs remain as compatibility surfaces.
-- V3 object backups (SHA-256 checksummed, transactional restore with ID remapping) alongside the earlier v2 format.
-- Complete JSON backups with SHA-256 checksums: all workspaces (or selected), pages, revisions, tags, links, attachments, databases, properties, views, records, relations, canvases, conversations, messages, usage, metadata.
-- Full transactional restore with ID/reference remapping, duplicate handling, checksum validation, and attachment restoration.
-- Markdown vault export as a ZIP with nested folders, frontmatter, tags, hierarchy metadata, and attachments.
-- Obsidian ZIP/folder import with nested folders, frontmatter, tags, wikilinks, embeds, and allowlisted attachments.
-
----
-
-## Architecture
-
-```text
-React 19 + TypeScript + Vite + TipTap + React Flow + Cytoscape
-                    │
-                    ▼
-        Local HTTP API (Express, loopback)
-                    │
-                    ▼
-     Application services (transactions, validation)
-                    │
-                    ▼
-         SQLite (node:sqlite, WAL, FK)
-                    ▲
-                    │
-     MCP stdio server (official SDK)
+```bash
+npm run desktop:prepare   # one-time: pinned Node binary for your platform
+npm run desktop:dev       # desktop development
+npm run desktop:build     # packaged installers (Windows NSIS, macOS DMG, Linux deb/AppImage per target)
 ```
 
-The frontend never owns canonical data. SQLite is the source of truth. The MCP process and the app server use the same database file.
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and [docs/MIGRATION.md](docs/MIGRATION.md).
+End users: [docs/DESKTOP_INSTALLATION.md](docs/DESKTOP_INSTALLATION.md). Release installer: [Mindora-Setup.exe (v2.0.0)](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe). Browser development (`npm run dev`) is unchanged.
 
 ---
 
@@ -239,52 +246,33 @@ Open **Settings** in the app or use the AI panel.
 | Gemini | Enter a key or set `GEMINI_API_KEY` / `GOOGLE_API_KEY`. |
 | OpenRouter | Enter a key or set `OPENROUTER_API_KEY`. |
 
-Optional embedding configuration:
-
-```bash
-MINDORA_EMBEDDING_PROVIDER=ollama   # ollama | openai | gemini
-MINDORA_EMBEDDING_MODEL=nomic-embed-text
-```
-
-Without an embedding provider, retrieval is correctly labeled **lexical BM25**. With one, it uses **hybrid BM25 + semantic vectors + RRF**.
+Optional embeddings: `MINDORA_EMBEDDING_PROVIDER=ollama|openai|gemini`, `MINDORA_EMBEDDING_MODEL=…`. Without an embedding provider, retrieval is labeled **lexical BM25**; with one, it is **hybrid BM25 + semantic vectors + RRF**. Mindora is fully usable with no AI provider configured.
 
 ---
 
 ## MCP configuration
 
-Build first:
-
-```bash
-npm run build
-```
-
-Example client configuration:
+Build first (`npm run build`), then point your MCP client at the bundled server:
 
 ```json
 {
   "mcpServers": {
     "mindora": {
       "command": "node",
-      "args": ["C:/absolute/path/to/mindora/dist-server/mcp-server.js"],
-      "env": {
-        "MINDORA_WORKSPACE_ID": "your-workspace-id"
-      }
+      "args": ["/absolute/path/to/mindora/dist-server/mcp-server.js"],
+      "env": { "MINDORA_WORKSPACE_ID": "your-workspace-id" }
     }
   }
 }
 ```
 
-Without `MINDORA_WORKSPACE_ID`, the server uses the active workspace stored in the same database. All tools accept an optional `workspaceId`, validated against the server scope.
-
-See [docs/MINDORA_MCP_GUIDE.md](docs/MINDORA_MCP_GUIDE.md).
+In the desktop app, **Settings → Copy MCP config** generates the equivalent configuration for the packaged runtime and database — no separate Node installation needed. Without `MINDORA_WORKSPACE_ID`, the server uses the active workspace in the same database; all tools accept an optional `workspaceId`, validated against the server scope. See [docs/MINDORA_MCP_GUIDE.md](docs/MINDORA_MCP_GUIDE.md).
 
 ---
 
 ## Markdown support
 
-Canonical page content is Markdown and round-trips through the editor. Supported syntax includes CommonMark/GFM constructs handled by TipTap Markdown, tables, task lists, fenced code, KaTeX math (`$...$`, `$$...$$`), Mermaid code fences, wikilinks, and relative attachment links.
-
-Original frontmatter is preserved when a document is edited through the editor. Imported Markdown remains recoverable in page revisions.
+Canonical page content is Markdown and round-trips through the editor: CommonMark/GFM via TipTap Markdown, tables, task lists, fenced code, KaTeX math (`$...$`, `$$...$$`), Mermaid fences, wikilinks, and relative attachment links. Original frontmatter is preserved across edits, and imported Markdown remains recoverable in page revisions.
 
 ---
 
@@ -293,31 +281,19 @@ Original frontmatter is preserved when a document is edited through the editor. 
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Local API + Vite development frontend |
-| `npm run build` | Typecheck, build frontend and MCP/server bundles |
+| `npm run build` | Typecheck, build frontend and server/MCP bundles |
 | `npm start` | Run the production local server |
 | `npm run start:mcp` | Run the built MCP stdio server |
 | `npm run typecheck` | Strict frontend and server TypeScript |
 | `npm test` | Unit/integration tests (Vitest) |
 | `npm run test:e2e` | Build then Playwright browser tests (requires Chrome) |
 | `npm run db:migrate -- <file>` | Migrate a legacy `mindora_v1_state` JSON file |
-| `node scripts/secret-scan.mjs` | Credential scan of tracked/untracked files |
-| `npm run verify` | Typecheck, tests, and production build |
+| `node scripts/secret-scan.mjs` | Credential scan of tracked files |
+| `npm run verify` | Typecheck, tests, production build, bundle budget |
 | `npm run desktop:prepare` | Download + checksum-verify the pinned Node runtime into `src-tauri/binaries/` |
 | `npm run desktop:dev` | Tauri desktop development (Vite frontend + bundled-runtime sidecar backend) |
 | `npm run desktop:build` | Build the packaged desktop application/installers for the host platform |
 | `npm run desktop:build:windows` | Build the Windows x64 NSIS installer (`Mindora-Setup.exe`) |
-
-## Desktop application
-
-Mindora ships as a Tauri 2 desktop app: a thin Rust shell (window, menus, single-instance, native dialogs) supervises the existing Express backend running on a bundled, pinned Node.js runtime (v24.24.0, checksum-verified — users never install Node). The backend binds an ephemeral loopback port, requires a per-launch session token, and stores data in the OS local app-data directory (`%LOCALAPPDATA%\com.mindora.desktop` on Windows); uninstalling never deletes user data. The packaged MCP server uses the same bundled runtime and database (Settings → *Copy MCP config*).
-
-```bash
-npm run desktop:prepare   # one-time: pinned Node binary for your platform
-npm run desktop:dev       # desktop development
-npm run desktop:build     # packaged installers (Windows NSIS, macOS DMG, Linux deb/AppImage per target)
-```
-
-See [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) for the shell/sidecar/security model and [docs/DESKTOP_INSTALLATION.md](docs/DESKTOP_INSTALLATION.md) for the end-user installation guide. Browser development (`npm run dev`) is unchanged.
 
 ---
 
@@ -338,20 +314,15 @@ See [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) for the shell/s
 
 ## Testing
 
-- Unit and integration tests cover formula security, Markdown link parsing, CSV edge cases, chunking, transactions/revisions, typed databases, relations/rollups/views, graph/canvas integrity, complete backup/restore, migration, API validation, AI streaming/retrieval/cancellation/prompt-injection separation, security regressions, and real SDK MCP transports (in-memory and stdio).
-- Playwright browser tests cover document autosave/reload, command palette, database creation, dark mode/settings, canvas persistence and connections, failed-save recovery, legacy browser migration, Markdown round trips, wikilink navigation, image uploads, and backup download.
-- Lighthouse on the production home screen: Accessibility 1.0, Best Practices 1.0, SEO 1.0.
-- Initial bundle budget: 400 KiB JS / 120 KiB CSS, enforced by `scripts/check-bundle.mjs`.
-
-See [TESTING.md](TESTING.md).
+Unit and integration tests cover formula security, Markdown link parsing, CSV edge cases, chunking, transactions/revisions, the object model and its invariants (one object in many views, cross-view propagation, deletion safety, rename/link preservation), typed databases, relations/rollups/views, graph/canvas integrity, backup/restore, migrations, API validation, AI streaming/retrieval/cancellation, security regressions, the desktop sidecar protocol, and real SDK MCP transports (in-memory and stdio). Playwright browser tests cover autosave/reload, command palette, collections and side peeks, canvas persistence and connections, failed-save recovery, Markdown round trips, wikilink navigation, uploads, backup download, and legacy redirects. The initial bundle budget (400 KiB JS / 120 KiB CSS) is enforced by `scripts/check-bundle.mjs`. See [TESTING.md](TESTING.md).
 
 ---
 
 ## Known limitations
 
-- No CRDT real-time multiplayer editing. Cross-tab refresh uses `BroadcastChannel`; page saves use optimistic revisions, and canvas saves use revisions. Concurrent edits in two tabs are detected, not merged.
+- No CRDT real-time multiplayer editing. Cross-tab refresh uses `BroadcastChannel`; saves use optimistic revisions, and concurrent edits in two tabs are detected, not merged.
 - Calendar and timeline views group records by date property; they are not full scheduling tools.
-- Semantic retrieval requires a configured embedding provider. Otherwise retrieval is lexical BM25.
+- Semantic retrieval requires a configured embedding provider; otherwise retrieval is lexical BM25.
 - AI requires a reachable provider. No local model is bundled.
 - The graph layout is Cytoscape COSE and can be slow for very large graphs.
 - Attachments are limited to 50 MB and an allowlist of MIME types.
