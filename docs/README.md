@@ -43,4 +43,5 @@ Everything about Mindora, in plain language first, technical detail second.
 | `tests/` | Automated checks that the app behaves correctly. |
 | `scripts/` | Helper tools for building and releasing. |
 | `public/` | Images and icons shown by the app. |
+| `config/` | Build and tool settings, all in one folder. |
 | `.github/` | Automation for building installers and checking code quality. |

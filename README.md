@@ -342,6 +342,7 @@ New here? This table explains where everything lives, in plain language. Full do
 | `tests/` | Automated correctness checks |
 | `scripts/` | Build and release helper tools |
 | `public/` | Images and icons used by the app |
+| `config/` | Build and tool settings (TypeScript, Vite, tests, bundler) — one folder for all of them |
 
 ---
 
