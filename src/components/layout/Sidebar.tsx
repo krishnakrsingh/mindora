@@ -136,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
           <button title="New object" onClick={() => props.onCreate('page')}><Plus size={12} /></button>
         </div>
         {sections.library && <div className="library-tree" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const id = event.dataTransfer.getData('text/mindora-object'); if (id) props.onMoveObject(id, null); }}>
-          {props.tree.length === 0 ? <p className="empty-hint">Your library is empty. Create a page to begin.</p> : props.tree.map((node) => renderNode(node))}
+          {props.tree.length === 0 ? <button className="create-first-btn" onClick={() => props.onCreate('page')}><Plus size={13} /> Create your first page</button> : props.tree.map((node) => renderNode(node))}
         </div>}
       </section>
 

@@ -307,3 +307,44 @@ select{line-height:1.25}
 .ds-menu-item.selected{color:var(--accent-ink);font-weight:600}
 .ds-menu-item.selected svg{color:var(--accent-ink)}
 
+
+/* Design polish pass: contrast, focus ownership, layout rhythm. */
+:root{--hairline:#dbdbd2;--hairline-strong:#c2c1b4;--surface-soft:#ededE8;--ink-muted:#55554f}
+.dark{--hairline:#3a3a34;--hairline-strong:#51514a;--surface-soft:#21211e;--ink-muted:#bdbdb2}
+
+/* The capture surface owns its focus ring — never the textarea inside it. */
+.capture-box textarea{border:0!important;box-shadow:none!important;background:transparent}
+.capture-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent),var(--shadow)}
+.capture-box{border-radius:16px;padding:.85rem .95rem}
+.capture-submit:disabled{background:var(--surface-soft);border:1px solid var(--hairline);color:var(--ink-faint);opacity:1}
+.capture-submit:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+.capture-submit:not(:disabled):hover{filter:brightness(1.07)}
+
+/* Editorial home column: anchored left, tighter measure, calmer type. */
+.v2-home{max-width:900px;margin:0;padding:2.75rem 3rem 4rem}
+.home-hero h1{font-size:2.3rem;font-weight:650;letter-spacing:-.025em;line-height:1.15;margin-top:.55rem}
+.home-hero p{font-size:1.02rem;color:var(--ink-muted);margin-top:.6rem}
+.home-section{margin-top:2.4rem}
+.home-section>header h2{font-size:.95rem}
+
+/* Empty states are quiet rows, not giant voids. */
+.home-section .empty-state{padding:1.3rem 1.2rem;border:1px dashed var(--hairline-strong);border-radius:12px;background:var(--surface)}
+.empty-state{gap:.3rem}
+.empty-state svg{opacity:.55}
+
+/* First-run library gets a real action, not hint text. */
+.create-first-btn{display:flex;align-items:center;gap:.5rem;width:100%;padding:.55rem .65rem;border:1px dashed var(--hairline-strong);border-radius:10px;background:var(--surface);color:var(--ink-muted);font-size:.74rem;font-weight:550;text-align:left}
+.create-first-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+
+/* Scrollbars: invisible until hovered. */
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+*:hover::-webkit-scrollbar-thumb{background:var(--hairline-strong)}
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+*:hover{scrollbar-color:var(--hairline-strong) transparent}
+
+@media (max-width:760px){
+  .v2-home{padding:1.6rem 1.1rem 3rem}
+  .home-hero h1{font-size:1.85rem}
+}
+
