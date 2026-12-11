@@ -6,8 +6,59 @@ Mindora is a note-taking and knowledge-management application with one organizin
 
 Everything lives on your own machine in a local SQLite database. There is no account, no cloud requirement, and no subscription. Mindora runs as a desktop application (Windows installer; macOS/Linux builds in CI) or in a browser against a local server — in both cases the data, the object model, and the features are identical.
 
-- **Download for Windows:** [Mindora-Setup.exe](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe) (v2.0.0, no Node.js installation required — see [Desktop application](#desktop-application))
+- **Download for Windows:** [Mindora-Setup.exe](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe) (v2.0.0, no Node.js installation required - see [Desktop application](#desktop-application))
 - **Interactive design concept:** [krishnakrsingh.github.io/mindora/mockups/mindora-concept.html](https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html) (source in `docs/mockups/`)
+
+---
+
+## Download & install
+
+**Windows (recommended):**
+
+1. Download [`Mindora-Setup.exe`](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe) — also in this repo at [`installer/Mindora-Setup.exe`](installer/Mindora-Setup.exe).
+2. Run it and follow the short wizard. Installation is per-user (no administrator password), adds Mindora to the Start menu, and offers a desktop shortcut.
+3. If the Microsoft Edge WebView2 runtime is missing, the installer downloads Microsoft's small bootstrapper automatically (one-time, on Windows 10/11 usually already present).
+4. Launch **Mindora**. No terminal, browser, Docker, or separate Node.js installation is ever required.
+
+> This first desktop build is unsigned, so Windows SmartScreen may warn on first run. Only choose *More info → Run anyway* for files downloaded from this repository's releases.
+
+**macOS / Linux:** installers are built by CI (`.github/workflows/desktop.yml`) — check the [Releases page](https://github.com/krishnakrsingh/mindora/releases) for your platform, or build from source (see [Desktop application](#desktop-application)). Until signed builds are published, macOS Gatekeeper will ask you to confirm on first launch (right-click → Open).
+
+**Browser (developers):** requires Node.js 24+ — see [Quick start](#quick-start-browserdevelopment). Most people should use the desktop app above.
+
+System requirements: Windows 10/11 (64-bit) or any OS with a modern WebKit/WebView2 runtime; ~30 MB disk for the app plus your workspace data; works fully offline (AI providers are optional).
+
+---
+
+## First steps
+
+1. **Capture a thought.** On the Home screen, type in the big capture box and press **Capture** (or `Enter`). It becomes a Page object — no setup, no categories required.
+2. **Write.** Open any note to edit it. Use the formatting toolbar or type `/` for blocks (headings, lists, tables, code, math, diagrams). Switch between **Write**, **Markdown**, and **Read** modes at the top of the editor. Everything autosaves.
+3. **Link notes together.** Type `[[` and pick a note to link to it. Open the linked note to see **Backlinks** — connections work in both directions automatically.
+4. **Organize.** The left **Library** tree is your filing system: drag notes to nest them, pin favorites, archive what you are done with. Add `#tags` anywhere in the text.
+5. **Structure it (optional).** When notes pile up, create a **Collection** (`+ New` → Collection) based on a type (Task, Project, Person, or your own), and add properties like Status, Due date, or Owner to its objects. The same objects then appear in **Table, Board, List, Gallery, Calendar, and Timeline** views — add a new view with the `+` on the view tabs.
+6. **Preview without leaving.** Clicking a table row opens the object as a **side peek** on the right — read and edit it without losing your place in the collection. The same detail opens everywhere an object appears.
+7. **See connections.** Open the **Relations** (graph) tab of a collection to explore how objects link to each other, or pin key objects on the **Canvas** tab for spatial planning.
+8. **Find anything.** Press `Ctrl/⌘K` for the command palette, or use **Search** to search titles, bodies, properties, and tags.
+9. **Back up.** Open the archive icon in the top bar (**Vault & backup**) to download a complete, checksummed backup, export a Markdown vault, or import an Obsidian vault.
+
+---
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl/⌘K` | Command palette (search + actions) |
+| `Ctrl/⌘N` | New page |
+| `Ctrl/⌘S` | Save now (flush pending save) |
+| `Ctrl/⌘/` | Keyboard shortcuts list |
+| `Ctrl/⌘B` / `Ctrl/⌘I` | Bold / Italic |
+| `Ctrl/⌘Z` / `Ctrl/⌘⇧Z` | Undo / Redo |
+| `Ctrl/⌘Alt+1…6` | Heading 1–6 |
+| `/` (in editor) | Slash commands: insert blocks |
+| `[[` (in editor) | Link to another note |
+| `- [ ]` (in editor) | Task list block |
+| `Esc` | Close dialogs and menus |
 
 ---
 
@@ -315,6 +366,40 @@ Canonical page content is Markdown and round-trips through the editor: CommonMar
 ## Testing
 
 Unit and integration tests cover formula security, Markdown link parsing, CSV edge cases, chunking, transactions/revisions, the object model and its invariants (one object in many views, cross-view propagation, deletion safety, rename/link preservation), typed databases, relations/rollups/views, graph/canvas integrity, backup/restore, migrations, API validation, AI streaming/retrieval/cancellation, security regressions, the desktop sidecar protocol, and real SDK MCP transports (in-memory and stdio). Playwright browser tests cover autosave/reload, command palette, collections and side peeks, canvas persistence and connections, failed-save recovery, Markdown round trips, wikilink navigation, uploads, backup download, and legacy redirects. The initial bundle budget (400 KiB JS / 120 KiB CSS) is enforced by `scripts/check-bundle.mjs`. See [TESTING.md](TESTING.md).
+
+---
+
+## FAQ & troubleshooting
+
+**Where is my data stored?**
+Desktop app: `%LOCALAPPDATA%\com.mindora.desktop\` on Windows (`database\mindora.sqlite`, plus `attachments\`, `backups\`, `logs\`). macOS: `~/Library/Application Support/com.mindora.desktop/`. Linux: `~/.local/share/com.mindora.desktop/`. Use **Settings → Open data folder** in the app to jump straight there. Browser/dev builds use `./data/` in the project folder (or `MINDORA_DATA_DIR`).
+
+**How do I back up or move to another computer?**
+In the app: **Vault & backup → Export complete backup** gives you one checksummed file. On the new machine, install Mindora and use **Restore complete backup** to import it. Alternatively, with Mindora closed, copy the whole data folder above to the same location on the new machine.
+
+**I used the old browser version. How do I bring my notes over?**
+Export a complete backup from the browser app (**Vault & backup**) and restore it in the desktop app — or, if you have the old `mindora.sqlite` file, use **Settings → Import existing database…** in the desktop app (your current database is backed up first; the source file is never modified). The desktop app cannot read your browser's localStorage directly, which is why the backup export is the bridge.
+
+**Does uninstalling delete my notes?**
+No. Uninstalling removes only the program; your data folder is deliberately left in place, so reinstalling brings everything back. To erase everything, uninstall and then delete the data folder above.
+
+**The AI panel says no provider is available.**
+AI is optional. Either run [Ollama](https://ollama.com) locally (default endpoint `http://127.0.0.1:11434`), or add a cloud API key under **Settings → AI provider**. Keys are kept only for the current session — you will be asked again after restarting the desktop app. See [AI provider setup](#ai-provider-setup).
+
+**How do I connect Claude Desktop / Cursor / another MCP client?**
+In the desktop app: **Settings → Copy MCP config**, then paste it into your client's MCP configuration. It points at the bundled runtime and this same database — no separate Node.js install needed. See [MCP configuration](#mcp-configuration).
+
+**Can I open Mindora twice?**
+No — a second launch simply focuses the existing window. This protects your database from conflicting writers.
+
+**I deleted something by mistake.**
+Archived objects can be restored from the **Archive** section in the sidebar. For edited documents, use the history (clock) button in the editor toolbar to restore an earlier revision. For anything bigger, restore a backup (**Vault & backup → Restore complete backup**).
+
+**The window or layout looks wrong after moving displays.**
+Mindora remembers its window size and position. If it ever opens off-screen, move it back with `Alt+Space` → *Move* (Windows) or delete the window-state file in the data folder while Mindora is closed.
+
+**Still stuck?**
+Check `logs\backend.log` in the data folder (desktop) — it records backend startup and errors in plain language. Then open an issue with that log attached (no secrets are written to it).
 
 ---
 
