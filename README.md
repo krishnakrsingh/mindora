@@ -7,7 +7,8 @@ Mindora is a note-taking and knowledge-management application with one organizin
 Everything lives on your own machine in a local SQLite database. There is no account, no cloud requirement, and no subscription. Mindora runs as a desktop application (Windows installer; macOS/Linux builds in CI) or in a browser against a local server — in both cases the data, the object model, and the features are identical.
 
 - **Download for Windows:** [Mindora-Setup.exe](https://github.com/krishnakrsingh/mindora/releases/download/v2.0.0/Mindora-Setup.exe) (v2.0.0, no Node.js installation required - see [Desktop application](#desktop-application))
-- **Interactive design concept:** [krishnakrsingh.github.io/mindora/mockups/mindora-concept.html](https://krishnakrsingh.github.io/mindora/mockups/mindora-concept.html) (source in `docs/mockups/`)
+
+**Contents:** [Download & install](#download--install) · [First steps](#first-steps) · [Keyboard shortcuts](#keyboard-shortcuts) · [What Mindora is](#what-mindora-is) · [Features](#features) · [Technical architecture](#technical-architecture) · [Quick start (developers)](#quick-start-browserdevelopment) · [Desktop application](#desktop-application) · [AI setup](#ai-provider-setup) · [MCP](#mcp-configuration) · [FAQ](#faq--troubleshooting) · [Scripts](#scripts) · [Security](#security) · [Testing](#testing) · [Known limitations](#known-limitations)
 
 ---
 
@@ -327,6 +328,23 @@ Canonical page content is Markdown and round-trips through the editor: CommonMar
 
 ---
 
+## Repository map
+
+New here? This table explains where everything lives, in plain language. Full documentation index: [docs/README.md](docs/README.md).
+
+| Folder | What's inside |
+|---|---|
+| `installer/` | The Windows installer (`Mindora-Setup.exe`) |
+| `docs/` | All documentation |
+| `src/` | The app screens you see and click |
+| `server/` | The local backend (stores everything in SQLite) |
+| `src-tauri/` | The desktop shell (window + starts the backend) |
+| `tests/` | Automated correctness checks |
+| `scripts/` | Build and release helper tools |
+| `public/` | Images and icons used by the app |
+
+---
+
 ## Scripts
 
 | Command | Purpose |
@@ -365,7 +383,7 @@ Canonical page content is Markdown and round-trips through the editor: CommonMar
 
 ## Testing
 
-Unit and integration tests cover formula security, Markdown link parsing, CSV edge cases, chunking, transactions/revisions, the object model and its invariants (one object in many views, cross-view propagation, deletion safety, rename/link preservation), typed databases, relations/rollups/views, graph/canvas integrity, backup/restore, migrations, API validation, AI streaming/retrieval/cancellation, security regressions, the desktop sidecar protocol, and real SDK MCP transports (in-memory and stdio). Playwright browser tests cover autosave/reload, command palette, collections and side peeks, canvas persistence and connections, failed-save recovery, Markdown round trips, wikilink navigation, uploads, backup download, and legacy redirects. The initial bundle budget (400 KiB JS / 120 KiB CSS) is enforced by `scripts/check-bundle.mjs`. See [TESTING.md](TESTING.md).
+Unit and integration tests cover formula security, Markdown link parsing, CSV edge cases, chunking, transactions/revisions, the object model and its invariants (one object in many views, cross-view propagation, deletion safety, rename/link preservation), typed databases, relations/rollups/views, graph/canvas integrity, backup/restore, migrations, API validation, AI streaming/retrieval/cancellation, security regressions, the desktop sidecar protocol, and real SDK MCP transports (in-memory and stdio). Playwright browser tests cover autosave/reload, command palette, collections and side peeks, canvas persistence and connections, failed-save recovery, Markdown round trips, wikilink navigation, uploads, backup download, and legacy redirects. The initial bundle budget (400 KiB JS / 120 KiB CSS) is enforced by `scripts/check-bundle.mjs`. See [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
