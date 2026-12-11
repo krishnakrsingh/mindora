@@ -292,3 +292,18 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .ai-input>input{flex:1 1 140px;min-width:0;order:2}
 .ai-input button{order:3;flex-shrink:0}
 
+
+/* Custom select (design-system component) + native select text metrics. */
+select{line-height:1.25}
+.ds-select-root{position:relative;display:inline-flex}
+.ds-select-btn{display:inline-flex;align-items:center;gap:.45rem;height:28px;padding:0 .55rem 0 .7rem;border:1px solid var(--hairline);border-radius:8px;background:var(--surface-soft);color:var(--ink);font-size:.72rem;font-weight:550;line-height:1;white-space:nowrap}
+.ds-select-btn:hover{border-color:var(--hairline-strong)}
+.ds-select-btn:disabled{opacity:.5;cursor:not-allowed}
+.ds-select-chevron{color:var(--ink-faint);transition:transform .15s;flex-shrink:0}
+.ds-select-chevron.open{transform:rotate(180deg)}
+.ds-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:80;min-width:100%;display:grid;gap:1px;padding:.3rem;border:1px solid var(--hairline-strong);border-radius:11px;background:var(--surface-raised);box-shadow:var(--shadow);animation:fadeIn .12s}
+.ds-menu-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.42rem .55rem;border-radius:7px;font-size:.74rem;color:var(--ink-muted);text-align:left;white-space:nowrap}
+.ds-menu-item:hover,.ds-menu-item.active{background:var(--surface-soft);color:var(--ink)}
+.ds-menu-item.selected{color:var(--accent-ink);font-weight:600}
+.ds-menu-item.selected svg{color:var(--accent-ink)}
+

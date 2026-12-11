@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Clock, FileText, Layers, Plus, Search, Sparkles, Star } from 'lucide-react';
 import { Logo } from '../ui/Logo';
+import { Select } from '../ui/Select';
 import type { ObjectEntity, TypeDefinition } from '../../shared/objectTypes';
 import type { Workspace } from '../../shared/types';
 
@@ -64,7 +65,7 @@ export const HomeView: React.FC<HomeViewProps> = (props) => {
             <button className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}><FileText size={12} /> Note</button>
             <button className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}><Sparkles size={12} /> Ask AI</button>
           </span>
-          {mode === 'note' && <select className="ds-select" aria-label="Object type" value={selectedType?.id || ''} onChange={(event) => setTypeId(event.target.value)}>{props.types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select>}
+          {mode === 'note' && <Select ariaLabel="Object type" value={selectedType?.id || ''} options={props.types.map((type) => ({ value: type.id, label: type.name }))} onChange={setTypeId} />}
           <span className="spacer" />
           <span className="capture-hint">Enter to save · Shift+Enter for a new line</span>
           <button className="primary capture-submit" disabled={!draft.trim() || busy} onClick={() => void submit()}>{busy ? 'Saving…' : mode === 'ask' ? 'Ask' : 'Capture'}</button>
