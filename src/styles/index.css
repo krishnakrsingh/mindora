@@ -237,3 +237,58 @@
   .view-create-popover{flex-wrap:wrap;max-width:92vw}
 }
 
+
+/* Design system layer — shared primitives built on the tokens above.
+   Every interactive surface should use these instead of ad-hoc styling. */
+.logo-mark{display:block;object-fit:contain;pointer-events:none;user-select:none}
+.dark .logo-mark{filter:invert(1)}
+.brand-eyebrow{display:flex;align-items:center;gap:.5rem}
+
+/* Native selects, restyled to the system (no OS-chrome dropdowns). */
+select{appearance:none;-webkit-appearance:none;background-color:var(--surface);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a84' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .55rem center;background-size:12px;padding-right:1.7rem;cursor:pointer}
+select:hover{border-color:var(--hairline-strong)}
+.ds-select{height:28px;font-size:.72rem;font-weight:550;border-radius:8px;background-color:var(--surface-soft)}
+
+/* Segmented control (capture mode, view toggles). */
+.ds-segment{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--hairline);border-radius:9px;background:var(--surface-soft)}
+.ds-segment button{display:inline-flex;align-items:center;gap:.32rem;height:24px;padding:0 .6rem;border-radius:7px;font-size:.7rem;font-weight:550;color:var(--ink-muted)}
+.ds-segment button:hover{color:var(--ink)}
+.ds-segment button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(20,20,18,.12)}
+.capture-box footer .ds-segment button.active{background:var(--surface);color:var(--accent-ink)}
+
+/* Brand tiles: workspace avatar, AI mark, empty states. */
+.workspace-avatar{background:var(--surface);padding:5px 6px}
+.workspace-avatar .logo-mark{width:100%;height:100%}
+.ai-mark{background:var(--surface);border:1px solid var(--hairline);color:var(--ink);padding:5px 6px}
+.ai-mark .logo-mark{width:100%;height:auto}
+.ai-empty-logo{display:flex;justify-content:center;margin-bottom:.9rem;opacity:.85}
+.ai-panel-header{min-height:56px;height:auto}
+
+/* Native-feeling window chrome (desktop): topbar drags the window,
+   controls stay clickable. */
+[data-tauri-drag-region]{-webkit-app-region:drag}
+[data-tauri-drag-region] button,[data-tauri-drag-region] a,[data-tauri-drag-region] input,[data-tauri-drag-region] select,[data-tauri-drag-region] textarea{-webkit-app-region:no-drag}
+
+/* Form controls aligned to the system. */
+input[type="checkbox"]{accent-color:var(--accent);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+input[type="radio"]{accent-color:var(--accent);cursor:pointer}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
+
+/* Home hero scale: editorial, not shouty. */
+.home-hero h1{font-size:2.55rem;line-height:1.14;letter-spacing:-.028em}
+.capture-box textarea{font-size:.92rem}
+
+/* AI input checkbox rows line up with the text field. */
+.ai-input{gap:.5rem}
+.ai-input .inline-check{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap}
+
+
+/* AI panel header/input: keep actions on one row, input gets its own line. */
+.ai-panel-header{gap:.5rem}
+.ai-panel-header>div:last-child{display:flex;align-items:center;gap:.35rem;flex-shrink:0}
+.ai-title{min-width:0}
+.ai-input{flex-wrap:wrap}
+.ai-input .inline-check{order:1;flex-shrink:0}
+.ai-input>input{flex:1 1 140px;min-width:0;order:2}
+.ai-input button{order:3;flex-shrink:0}
+

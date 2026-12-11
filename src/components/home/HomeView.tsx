@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Clock, FileText, Layers, Plus, Search, Sparkles, Star } from 'lucide-react';
+import { Logo } from '../ui/Logo';
 import type { ObjectEntity, TypeDefinition } from '../../shared/objectTypes';
 import type { Workspace } from '../../shared/types';
 
@@ -46,7 +47,7 @@ export const HomeView: React.FC<HomeViewProps> = (props) => {
 
   return <div className="home-view v2-home">
     <section className="home-hero">
-      <div className="eyebrow">{props.workspace.icon || '🧠'} {props.workspace.name}</div>
+      <div className="eyebrow brand-eyebrow"><Logo size={17} /> {props.workspace.name}</div>
       <h1>What do you want to think through?</h1>
       <p>One object. Many lenses. Write it first; structure it when it helps.</p>
       <div className="capture-box">
@@ -59,9 +60,11 @@ export const HomeView: React.FC<HomeViewProps> = (props) => {
           aria-label="Quick capture"
         />
         <footer>
-          <button className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}><FileText size={12} /> Note</button>
-          <button className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}><Sparkles size={12} /> Ask AI</button>
-          {mode === 'note' && <select aria-label="Object type" value={selectedType?.id || ''} onChange={(event) => setTypeId(event.target.value)}>{props.types.map((type) => <option key={type.id} value={type.id}>{type.icon || '◇'} {type.name}</option>)}</select>}
+          <span className="ds-segment" role="group" aria-label="Capture mode">
+            <button className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}><FileText size={12} /> Note</button>
+            <button className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}><Sparkles size={12} /> Ask AI</button>
+          </span>
+          {mode === 'note' && <select className="ds-select" aria-label="Object type" value={selectedType?.id || ''} onChange={(event) => setTypeId(event.target.value)}>{props.types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select>}
           <span className="spacer" />
           <span className="capture-hint">Enter to save · Shift+Enter for a new line</span>
           <button className="primary capture-submit" disabled={!draft.trim() || busy} onClick={() => void submit()}>{busy ? 'Saving…' : mode === 'ask' ? 'Ask' : 'Capture'}</button>

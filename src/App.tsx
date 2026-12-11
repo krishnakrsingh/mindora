@@ -159,6 +159,16 @@ function MindoraShell() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
     localStorage.setItem('mindora-theme', darkMode ? 'dark' : 'light');
+    // Keep the native title bar in step with the in-app theme (no black bar
+    // over a light UI, no light bar over a dark UI) — desktop only.
+    try {
+      const w = window as unknown as Record<string, unknown>;
+      if (w.__TAURI_INTERNALS__) {
+        void import('@tauri-apps/api/window').then(({ getCurrentWindow }) =>
+          getCurrentWindow().setTheme(darkMode ? 'dark' : 'light').catch(() => {})
+        ).catch(() => {});
+      }
+    } catch { /* browser mode */ }
   }, [darkMode]);
 
   const pageTypeId = useMemo(() => (types.find((t) => t.name === 'Page') || types[0])?.id, [types]);
@@ -309,7 +319,7 @@ function MindoraShell() {
       onDeleteObject={(id) => void v2Api.objects.delete(id).then(() => { refresh(); if (activeObjectId === id) navigate('/'); })}
     />
     <div className="app-main">
-      <header className="topbar">
+      <header className="topbar" data-tauri-drag-region>
         <div className="breadcrumbs">
           <button aria-label="Home" title="Home" onClick={() => navigate('/')}><Home size={14} /></button>
           <ChevronRight size={12} /><span>{workspace?.name || 'Workspace'}</span>

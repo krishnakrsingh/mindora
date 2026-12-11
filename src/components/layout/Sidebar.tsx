@@ -3,6 +3,7 @@ import {
   Archive, ChevronDown, ChevronRight, Clock, FileText, FolderTree, Home, Layers, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Pencil, Plus, RotateCcw, Search, Settings, Sparkles, Star, Trash2,
 } from 'lucide-react';
+import { Logo } from '../ui/Logo';
 import type { ObjectEntity, ObjectTreeNode } from '../../shared/objectTypes';
 import type { Workspace } from '../../shared/types';
 
@@ -102,12 +103,12 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
   return <aside className="sidebar" aria-label="Primary navigation">
     <div className="workspace-switcher">
       <button className="workspace-button" onClick={() => setWorkspaceMenu(!workspaceMenu)} aria-expanded={workspaceMenu}>
-        <span className="workspace-avatar">{props.currentWorkspace.icon || '🧠'}</span>
+        <span className="workspace-avatar" aria-hidden="true"><Logo size={20} /></span>
         <span className="workspace-name"><strong>{props.currentWorkspace.name}</strong><small>{props.tree.length} top-level · local-first</small></span>
         <ChevronDown size={13} />
       </button>
       {workspaceMenu && <div className="workspace-menu">
-        {props.workspaces.map((workspace) => <button key={workspace.id} className={workspace.id === props.currentWorkspace.id ? 'active' : ''} onClick={() => { props.onSwitchWorkspace(workspace.id); setWorkspaceMenu(false); }}><span>{workspace.icon || '📁'}</span>{workspace.name}</button>)}
+        {props.workspaces.map((workspace) => <button key={workspace.id} className={workspace.id === props.currentWorkspace.id ? 'active' : ''} onClick={() => { props.onSwitchWorkspace(workspace.id); setWorkspaceMenu(false); }}><Logo size={15} />{workspace.name}</button>)}
         <hr />
         <button onClick={() => { props.onCreateWorkspace(); setWorkspaceMenu(false); }}><Plus size={13} /> New workspace</button>
       </div>}

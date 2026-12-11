@@ -558,34 +558,40 @@ pub fn run() {
             app_version
         ])
         .setup(|app| {
-            // Native menu: Mindora / Edit / View / Help.
-            use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
-            let handle = app.handle();
-            let settings_item = MenuItemBuilder::with_id("open-settings", "Settings…").build(handle)?;
-            let data_item = MenuItemBuilder::with_id("open-data-folder", "Open Data Folder…").build(handle)?;
-            let about_item = MenuItemBuilder::with_id("about", "About Mindora").build(handle)?;
-            let quit_item = MenuItemBuilder::with_id("quit-app", "Quit Mindora").accelerator("CmdOrCtrl+Q").build(handle)?;
-            let reload_item = MenuItemBuilder::with_id("reload", "Reload").accelerator("CmdOrCtrl+R").build(handle)?;
-            let app_menu = SubmenuBuilder::new(app, "Mindora")
-                .item(&about_item)
-                .separator()
-                .item(&settings_item)
-                .item(&data_item)
-                .separator()
-                .item(&quit_item)
-                .build()?;
-            let edit_menu = SubmenuBuilder::new(app, "Edit")
-                .undo()
-                .redo()
-                .separator()
-                .cut()
-                .copy()
-                .paste()
-                .select_all()
-                .build()?;
-            let view_menu = SubmenuBuilder::new(app, "View").item(&reload_item).build()?;
-            let menu = MenuBuilder::new(app).item(&app_menu).item(&edit_menu).item(&view_menu).build()?;
-            app.set_menu(menu)?;
+            // Native application menu is a macOS convention. On Windows/Linux
+            // it renders as an alien black bar under the title bar and the app
+            // already exposes every action in its own chrome — so only macOS
+            // gets a menu; other platforms get a clean single title bar.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+                let handle = app.handle();
+                let settings_item = MenuItemBuilder::with_id("open-settings", "Settings…").build(handle)?;
+                let data_item = MenuItemBuilder::with_id("open-data-folder", "Open Data Folder…").build(handle)?;
+                let about_item = MenuItemBuilder::with_id("about", "About Mindora").build(handle)?;
+                let quit_item = MenuItemBuilder::with_id("quit-app", "Quit Mindora").accelerator("CmdOrCtrl+Q").build(handle)?;
+                let reload_item = MenuItemBuilder::with_id("reload", "Reload").accelerator("CmdOrCtrl+R").build(handle)?;
+                let app_menu = SubmenuBuilder::new(app, "Mindora")
+                    .item(&about_item)
+                    .separator()
+                    .item(&settings_item)
+                    .item(&data_item)
+                    .separator()
+                    .item(&quit_item)
+                    .build()?;
+                let edit_menu = SubmenuBuilder::new(app, "Edit")
+                    .undo()
+                    .redo()
+                    .separator()
+                    .cut()
+                    .copy()
+                    .paste()
+                    .select_all()
+                    .build()?;
+                let view_menu = SubmenuBuilder::new(app, "View").item(&reload_item).build()?;
+                let menu = MenuBuilder::new(app).item(&app_menu).item(&edit_menu).item(&view_menu).build()?;
+                app.set_menu(menu)?;
+            }
 
             // Start the backend without blocking window creation.
             let backend_app = app.handle().clone();

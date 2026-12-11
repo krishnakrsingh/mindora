@@ -23,6 +23,7 @@
         "maximized": false,
         "fullscreen": false,
         "center": true,
+        "theme": "Light",
         "devtools": false
       }
     ],
